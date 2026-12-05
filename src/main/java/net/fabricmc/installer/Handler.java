@@ -16,11 +16,10 @@
 
 package net.fabricmc.installer;
 
-import java.awt.Color;
+import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Dimension;
-import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
@@ -28,7 +27,6 @@ import java.io.File;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
-import java.util.Locale;
 
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -36,15 +34,15 @@ import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JEditorPane;
-import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JSeparator;
 import javax.swing.JTextField;
-import javax.swing.UIManager;
 import javax.swing.border.EmptyBorder;
-import javax.swing.filechooser.FileNameExtensionFilter;
 
+import net.fabricmc.installer.ui.FilePickers;
+import net.fabricmc.installer.ui.InstallerTheme;
 import net.fabricmc.installer.util.ArgumentParser;
 import net.fabricmc.installer.util.InstallerProgress;
 import net.fabricmc.installer.util.MetaHandler;
@@ -52,9 +50,6 @@ import net.fabricmc.installer.util.MetaHandler.GameVersion;
 import net.fabricmc.installer.util.Utils;
 
 public abstract class Handler implements InstallerProgress {
-	protected static final int HORIZONTAL_SPACING = 4;
-	protected static final int VERTICAL_SPACING = 6;
-
 	private static final String SELECT_CUSTOM_ITEM = "(select custom)";
 
 	public JButton buttonInstall;
@@ -83,16 +78,18 @@ public abstract class Handler implements InstallerProgress {
 	public void setupPane2(JPanel pane, GridBagConstraints c, InstallerGui installerGui) { }
 
 	public JPanel makePanel(InstallerGui installerGui) {
-		pane = new JPanel(new GridBagLayout());
-		pane.setBorder(new EmptyBorder(4, 4, 4, 4));
+		pane = new JPanel(new BorderLayout(0, 16));
+		JPanel form = new JPanel(new GridBagLayout());
+		pane.add(form, BorderLayout.NORTH);
 
 		GridBagConstraints c = new GridBagConstraints();
-		c.insets = new Insets(VERTICAL_SPACING, HORIZONTAL_SPACING, VERTICAL_SPACING, HORIZONTAL_SPACING);
-		c.gridx = c.gridy = 0;
+		c.insets = new Insets(6, 0, 6, 0);
+		c.gridx = 0;
+		c.gridy = 0;
 
-		setupPane1(pane, c, installerGui);
+		setupPane1(form, c, installerGui);
 
-		addRow(pane, c, "prompt.game.version",
+		addRow(form, c, "prompt.game.version",
 				gameVersionComboBox = new JComboBox<>(),
 				createSpacer(),
 				snapshotCheckBox = new JCheckBox(Utils.BUNDLE.getString("option.show.snapshots")));
@@ -100,35 +97,43 @@ public abstract class Handler implements InstallerProgress {
 		snapshotCheckBox.addActionListener(e -> {
 			if (Main.GAME_VERSION_META.isComplete()) {
 				updateGameVersions();
+				installerGui.updateSize();
 			}
 		});
 
-		Main.GAME_VERSION_META.onComplete(versions -> {
-			updateGameVersions();
-		});
+		Main.GAME_VERSION_META.onComplete(versions -> updateGameVersions());
 
-		addRow(pane, c, "prompt.loader.version",
+		addRow(form, c, "prompt.loader.version",
 				loaderVersionComboBox = new JComboBox<>());
 
-		addRow(pane, c, "prompt.select.location",
+		addRow(form, c, "prompt.select.location",
 				installLocation = new JTextField(20),
-				selectFolderButton = new JButton());
-		selectFolderButton.setText("...");
-		selectFolderButton.setPreferredSize(new Dimension(installLocation.getPreferredSize().height, installLocation.getPreferredSize().height));
-		selectFolderButton.addActionListener(e -> InstallerGui.selectInstallLocation(() -> installLocation.getText(), s -> installLocation.setText(s)));
+				createSpacer(),
+				selectFolderButton = new JButton("…"));
+		selectFolderButton.getAccessibleContext().setAccessibleName(Utils.BUNDLE.getString("prompt.select.location"));
+		selectFolderButton.addActionListener(e -> {
+			File selected = FilePickers.chooseInstallDirectory(installerGui, new File(installLocation.getText()));
 
-		setupPane2(pane, c, installerGui);
+			if (selected != null) {
+				installLocation.setText(selected.getAbsolutePath());
+			}
+		});
 
-		addRow(pane, c, null,
-				statusLabel = new JLabel());
-		statusLabel.setText(Utils.BUNDLE.getString("prompt.loading.versions"));
+		setupPane2(form, c, installerGui);
 
-		addLastRow(pane, c, null,
-				buttonInstall = new JButton(Utils.BUNDLE.getString("prompt.install")));
+		statusLabel = new JLabel(Utils.BUNDLE.getString("prompt.loading.versions"));
+		buttonInstall = new JButton(Utils.BUNDLE.getString("prompt.install"));
+		InstallerTheme.primaryButton(buttonInstall);
 		buttonInstall.addActionListener(e -> {
 			buttonInstall.setEnabled(false);
 			install();
 		});
+
+		JPanel footer = new JPanel(new BorderLayout(16, 12));
+		footer.add(new JSeparator(), BorderLayout.NORTH);
+		footer.add(statusLabel, BorderLayout.CENTER);
+		footer.add(buttonInstall, BorderLayout.EAST);
+		pane.add(footer, BorderLayout.SOUTH);
 
 		Main.LOADER_META.onComplete(versions -> {
 			int stableIndex = -1;
@@ -168,55 +173,33 @@ public abstract class Handler implements InstallerProgress {
 		}
 
 		gameVersionComboBox.setSelectedIndex(0);
-
-		InstallerGui.instance.updateSize(false);
 	}
 
 	protected LoaderVersion queryLoaderVersion() {
-		String ret = (String) loaderVersionComboBox.getSelectedItem();
+		String selected = (String) loaderVersionComboBox.getSelectedItem();
 
-		if (!ret.equals(SELECT_CUSTOM_ITEM)) {
-			return new LoaderVersion(ret);
-		} else {
-			// ask user for loader jar
-
-			JFileChooser chooser = new JFileChooser();
-			chooser.setCurrentDirectory(new File("."));
-			chooser.setDialogTitle("Select Fabric Loader JAR");
-			chooser.setFileFilter(new FileNameExtensionFilter("Java Archive", "jar"));
-			chooser.setAcceptAllFileFilterUsed(false);
-
-			if (chooser.showOpenDialog(null) != JFileChooser.APPROVE_OPTION) {
-				return null;
-			}
-
-			File file = chooser.getSelectedFile();
-
-			// determine loader version from fabric.mod.json
-
-			try {
-				return new LoaderVersion(file.toPath());
-			} catch (IOException e) {
-				error(e);
-				return null;
-			}
+		if (!SELECT_CUSTOM_ITEM.equals(selected)) {
+			return new LoaderVersion(selected);
 		}
+
+		File file = FilePickers.chooseLoaderJar(InstallerGui.instance);
+
+		try {
+			if (file != null) {
+				return new LoaderVersion(file.toPath());
+			}
+		} catch (IOException e) {
+			error(e);
+		}
+
+		buttonInstall.setEnabled(true);
+		return null;
 	}
 
 	@Override
 	public void updateProgress(String text) {
 		statusLabel.setText(text);
-		statusLabel.setForeground(UIManager.getColor("Label.foreground"));
-	}
-
-	protected String buildEditorPaneStyle() {
-		JLabel label = new JLabel();
-		Font font = label.getFont();
-		Color color = label.getBackground();
-		return String.format(Locale.ENGLISH,
-				"font-family:%s;font-weight:%s;font-size:%dpt;background-color: rgb(%d,%d,%d);",
-				font.getFamily(), (font.isBold() ? "bold" : "normal"), font.getSize(), color.getRed(), color.getGreen(), color.getBlue()
-				);
+		InstallerTheme.setTextColor(statusLabel, "Label", null);
 	}
 
 	@Override
@@ -230,14 +213,10 @@ public abstract class Handler implements InstallerProgress {
 		String st = sw.toString().trim();
 		System.err.println(st);
 
-		String html = String.format("<html><body style=\"%s\">%s</body></html>",
-				buildEditorPaneStyle(),
-				st.replace(System.lineSeparator(), "<br>").replace("\t", "&ensp;"));
-		JEditorPane textPane = new JEditorPane("text/html", html);
-		textPane.setEditable(false);
+		JEditorPane textPane = InstallerTheme.messagePane(st.replace(System.lineSeparator(), "<br>").replace("\t", "&ensp;"));
 
 		statusLabel.setText(throwable.getLocalizedMessage());
-		statusLabel.setForeground(Color.RED);
+		InstallerTheme.setTextColor(statusLabel, "Label", "Installer.error");
 
 		JOptionPane.showMessageDialog(pane,
 				textPane,
@@ -246,31 +225,20 @@ public abstract class Handler implements InstallerProgress {
 	}
 
 	protected void addRow(Container parent, GridBagConstraints c, String label, Component... components) {
-		addRow(parent, c, false, label, components);
-	}
+		c.anchor = GridBagConstraints.LINE_START;
 
-	protected void addLastRow(Container parent, GridBagConstraints c, String label, Component... components) {
-		addRow(parent, c, true, label, components);
-	}
-
-	protected static Component createSpacer() {
-		return Box.createRigidArea(new Dimension(4, 0));
-	}
-
-	private void addRow(Container parent, GridBagConstraints c, boolean last, String label, Component... components) {
 		if (label != null) {
 			c.gridwidth = 1;
-			c.anchor = GridBagConstraints.LINE_END;
 			c.fill = GridBagConstraints.NONE;
 			c.weightx = 0;
-			parent.add(new JLabel(Utils.BUNDLE.getString(label)), c);
+			JLabel fieldLabel = new JLabel(Utils.BUNDLE.getString(label));
+			fieldLabel.setLabelFor(components[0]);
+			fieldLabel.setBorder(new EmptyBorder(0, 0, 0, 16));
+			parent.add(fieldLabel, c);
 			c.gridx++;
-			c.anchor = GridBagConstraints.LINE_START;
 			c.fill = GridBagConstraints.HORIZONTAL;
 		} else {
 			c.gridwidth = 2;
-			if (last) c.weighty = 1;
-			c.anchor = last ? GridBagConstraints.PAGE_START : GridBagConstraints.CENTER;
 			c.fill = GridBagConstraints.NONE;
 		}
 
@@ -287,6 +255,10 @@ public abstract class Handler implements InstallerProgress {
 
 		c.gridy++;
 		c.gridx = 0;
+	}
+
+	protected static Component createSpacer() {
+		return Box.createRigidArea(new Dimension(8, 0));
 	}
 
 	protected String getGameVersion(ArgumentParser args) {

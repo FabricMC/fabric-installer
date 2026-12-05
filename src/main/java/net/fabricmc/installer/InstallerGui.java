@@ -16,88 +16,86 @@
 
 package net.fabricmc.installer;
 
-import java.awt.Color;
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
 import java.awt.Dimension;
+import java.awt.Font;
 import java.awt.Image;
 import java.awt.Toolkit;
-import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
 
-import javax.swing.JFileChooser;
+import javax.swing.BorderFactory;
 import javax.swing.JFrame;
-import javax.swing.JTabbedPane;
-import javax.swing.UIManager;
-import javax.swing.UnsupportedLookAndFeelException;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
 import javax.swing.WindowConstants;
-import javax.xml.stream.XMLStreamException;
 
+import net.fabricmc.installer.ui.InstallerSidebar;
+import net.fabricmc.installer.ui.InstallerTheme;
+import net.fabricmc.installer.ui.InstallerWindowChrome;
 import net.fabricmc.installer.util.Utils;
 
 @SuppressWarnings("serial")
 public class InstallerGui extends JFrame {
 	public static InstallerGui instance;
 
-	private JTabbedPane contentPane;
+	private final InstallerWindowChrome chrome;
 
 	public InstallerGui() throws IOException {
-		initComponents();
-		setContentPane(contentPane);
-
+		setUndecorated(true);
+		setTitle(Utils.BUNDLE.getString("installer.title"));
 		setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
 		Image iconImage = Toolkit.getDefaultToolkit().getImage(ClassLoader.getSystemClassLoader().getResource("icon.png"));
 		setIconImage(iconImage);
 		setTaskBarImage(iconImage);
 
+		chrome = createContent(iconImage);
+		setContentPane(chrome);
 		instance = this;
 
 		Main.loadMetadata();
 	}
 
-	public static void selectInstallLocation(Supplier<String> initalDir, Consumer<String> selectedDir) {
-		JFileChooser chooser = new JFileChooser();
-		chooser.setCurrentDirectory(new File(initalDir.get()));
-		chooser.setDialogTitle(Utils.BUNDLE.getString("prompt.select.location"));
-		chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
-		chooser.setAcceptAllFileFilterUsed(false);
-
-		if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) {
-			selectedDir.accept(chooser.getSelectedFile().getAbsolutePath());
-		}
-	}
-
-	public static void start() throws IOException, ClassNotFoundException, UnsupportedLookAndFeelException, InstantiationException, IllegalAccessException, XMLStreamException {
-		//This will make people happy
-		String lafCls = UIManager.getSystemLookAndFeelClassName();
-		UIManager.setLookAndFeel(lafCls);
-
-		if (lafCls.endsWith("AquaLookAndFeel")) { // patch osx tab text color bug JDK-8251377
-			UIManager.put("TabbedPane.foreground", Color.BLACK);
-		}
-
+	public static void start() throws IOException {
+		InstallerTheme.install();
 		InstallerGui dialog = new InstallerGui();
-		dialog.updateSize(true);
-		dialog.setTitle(Utils.BUNDLE.getString("installer.title"));
+		dialog.pack();
+		dialog.updateSize();
 		dialog.setLocationRelativeTo(null);
+		dialog.chrome.enableRoundedCorners();
 		dialog.setVisible(true);
 	}
 
-	public void updateSize(boolean updateMinimum) {
-		if (updateMinimum) setMinimumSize(null);
-		setPreferredSize(null);
-		pack();
-		Dimension size = getPreferredSize();
-		if (updateMinimum) setMinimumSize(size);
-		setPreferredSize(new Dimension(Math.max(450, size.width), size.height));
-		setSize(getPreferredSize());
+	void updateSize() {
+		Dimension preferred = getPreferredSize();
+		setMinimumSize(new Dimension(Math.max(680, preferred.width), Math.max(370, preferred.height)));
 	}
 
-	private void initComponents() {
-		contentPane = new JTabbedPane(JTabbedPane.TOP);
-		Main.HANDLERS.forEach(handler -> contentPane.addTab(Utils.BUNDLE.getString("tab." + handler.name().toLowerCase(Locale.ROOT)), handler.makePanel(this)));
+	private InstallerWindowChrome createContent(Image iconImage) {
+		CardLayout layout = new CardLayout();
+		JPanel pages = new JPanel(layout);
+		List<String> tabs = new ArrayList<>();
+
+		for (Handler handler : Main.HANDLERS) {
+			String tab = "tab." + handler.name().toLowerCase(Locale.ROOT);
+			JPanel page = new JPanel(new BorderLayout(0, 14));
+			page.setOpaque(false);
+			page.setBorder(BorderFactory.createEmptyBorder(24, 28, 24, 28));
+
+			JLabel heading = new JLabel(Utils.BUNDLE.getString(tab));
+			heading.setFont(heading.getFont().deriveFont(Font.BOLD, 24f));
+			page.add(heading, BorderLayout.NORTH);
+			page.add(handler.makePanel(this), BorderLayout.CENTER);
+			pages.add(page, tab);
+			tabs.add(tab);
+		}
+
+		InstallerSidebar sidebar = new InstallerSidebar(this, iconImage, tabs, tab -> layout.show(pages, tab), this::updateSize);
+		return new InstallerWindowChrome(this, sidebar, pages);
 	}
 
 	private static void setTaskBarImage(Image image) {

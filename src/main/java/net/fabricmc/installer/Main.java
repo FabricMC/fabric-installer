@@ -51,6 +51,11 @@ public class Main {
 		ArgumentParser argumentParser = ArgumentParser.create(args);
 		String command = argumentParser.getCommand().orElse(null);
 
+		if (command == null && OperatingSystem.CURRENT == OperatingSystem.MACOS) {
+			// AWT reads the native appearance once, before the installer window opens.
+			System.getProperties().putIfAbsent("apple.awt.application.appearance", "NSAppearanceNameDarkAqua");
+		}
+
 		//Can be used if you wish to re-host or provide custom versions. Ensure you include the trailing /
 		String metaUrl = argumentParser.get("metaurl");
 		String mavenUrl = argumentParser.get("mavenurl");
