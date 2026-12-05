@@ -16,7 +16,6 @@
 
 package net.fabricmc.installer.server;
 
-import java.awt.Color;
 import java.awt.Container;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -52,7 +51,6 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
-import javax.swing.UnsupportedLookAndFeelException;
 
 import mjson.Json;
 
@@ -165,10 +163,10 @@ public class ServerPostInstallDialog extends JDialog {
 
 		if (isValidJarPresent()) {
 			serverJarLabel.setText(new MessageFormat(Utils.BUNDLE.getString("prompt.server.jar.valid")).format(new Object[]{minecraftVersion}));
-			color(serverJarLabel, Color.GREEN.darker());
+			serverJarLabel.setForeground(UIManager.getColor("Installer.success"));
 		} else {
 			serverJarLabel.setText(new MessageFormat(Utils.BUNDLE.getString("prompt.server.jar.invalid")).format(new Object[]{minecraftVersion}));
-			color(serverJarLabel, Color.RED);
+			serverJarLabel.setForeground(UIManager.getColor("Installer.error"));
 		}
 	}
 
@@ -179,7 +177,7 @@ public class ServerPostInstallDialog extends JDialog {
 			Files.deleteIfExists(minecraftJar);
 			Files.deleteIfExists(minecraftJarTmp);
 		} catch (IOException e) {
-			color(serverJarLabel, Color.RED).setText(e.getMessage());
+			showDownloadError(e);
 			serverHandler.error(e);
 			return;
 		}
@@ -200,7 +198,10 @@ public class ServerPostInstallDialog extends JDialog {
 						downloaded += len;
 
 						final String labelText = new MessageFormat(Utils.BUNDLE.getString("prompt.server.downloading")).format(new Object[] {downloaded / MB, finalSize / MB});
-						SwingUtilities.invokeLater(() -> color(serverJarLabel, Color.BLUE).setText(labelText));
+						SwingUtilities.invokeLater(() -> {
+							serverJarLabel.setForeground(UIManager.getColor("Label.foreground"));
+							serverJarLabel.setText(labelText);
+						});
 
 						outputStream.write(buffer, 0, len);
 					}
@@ -211,7 +212,7 @@ public class ServerPostInstallDialog extends JDialog {
 				updateServerJarLabel();
 				downloadButton.setEnabled(true);
 			} catch (IOException e) {
-				color(serverJarLabel, Color.RED).setText(e.getMessage());
+				showDownloadError(e);
 				serverHandler.error(e);
 			}
 		}).start();
@@ -243,9 +244,9 @@ public class ServerPostInstallDialog extends JDialog {
 		return label;
 	}
 
-	private JLabel color(JLabel label, Color color) {
-		label.setForeground(color);
-		return label;
+	private void showDownloadError(IOException error) {
+		serverJarLabel.setForeground(UIManager.getColor("Installer.error"));
+		serverJarLabel.setText(error.getMessage());
 	}
 
 	private void addRow(Container parent, Consumer<JPanel> consumer) {
@@ -254,8 +255,7 @@ public class ServerPostInstallDialog extends JDialog {
 		parent.add(panel);
 	}
 
-	public static void show(ServerHandler serverHandler) throws ClassNotFoundException, UnsupportedLookAndFeelException, InstantiationException, IllegalAccessException {
-		UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+	public static void show(ServerHandler serverHandler) {
 		ServerPostInstallDialog dialog = new ServerPostInstallDialog(serverHandler);
 		dialog.pack();
 		dialog.setTitle(Utils.BUNDLE.getString("installer.title"));
