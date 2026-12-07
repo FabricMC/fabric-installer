@@ -28,6 +28,7 @@ import java.util.Locale;
 import net.fabricmc.installer.LoaderVersion;
 import net.fabricmc.installer.client.ClientInstaller;
 import net.fabricmc.installer.client.ProfileInstaller;
+import net.fabricmc.installer.launcher.LauncherType;
 import net.fabricmc.installer.server.MinecraftServerDownloader;
 import net.fabricmc.installer.server.ServerInstaller;
 import net.fabricmc.installer.util.ArgumentParser;
@@ -91,11 +92,11 @@ public final class InstallerCli {
 		}
 
 		ProfileInstaller profileInstaller = new ProfileInstaller(path);
-		List<ProfileInstaller.LauncherType> types = profileInstaller.getInstalledLauncherTypes();
-		ProfileInstaller.LauncherType launcherType = null;
+		List<LauncherType> types = profileInstaller.getInstalledLauncherTypes();
+		LauncherType launcherType = null;
 
 		if (args.has("launcher")) {
-			launcherType = ProfileInstaller.LauncherType.valueOf(args.get("launcher").toUpperCase(Locale.ROOT));
+			launcherType = LauncherType.valueOf(args.get("launcher").toUpperCase(Locale.ROOT));
 		}
 
 		if (launcherType == null) {
