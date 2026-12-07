@@ -47,9 +47,9 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.event.MouseInputAdapter;
 
+import net.fabricmc.installer.util.OperatingSystem;
 import net.fabricmc.installer.util.Utils;
 
-@SuppressWarnings("serial")
 public final class InstallerWindowChrome extends JPanel {
 	private static final int RESIZE_MARGIN = 5;
 	private static final int CONTROL_INSET = 13;
@@ -167,7 +167,8 @@ public final class InstallerWindowChrome extends JPanel {
 
 	private void updateCornerMode() {
 		GraphicsDevice device = window.getGraphicsConfiguration().getDevice();
-		boolean translucent = device.isWindowTranslucencySupported(GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSLUCENT);
+		boolean translucent = OperatingSystem.CURRENT != OperatingSystem.MACOS
+				&& device.isWindowTranslucencySupported(GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSLUCENT);
 
 		if (smoothCorners != translucent) {
 			smoothCorners = translucent;

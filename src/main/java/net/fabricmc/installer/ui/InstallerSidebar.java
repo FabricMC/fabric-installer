@@ -45,7 +45,6 @@ import javax.swing.UIManager;
 
 import net.fabricmc.installer.util.Utils;
 
-@SuppressWarnings("serial")
 public final class InstallerSidebar extends JPanel {
 	public InstallerSidebar(JFrame window, Image iconImage, List<String> tabs, Consumer<String> selectPage, Runnable updateSize) {
 		super(new BorderLayout(0, 18));

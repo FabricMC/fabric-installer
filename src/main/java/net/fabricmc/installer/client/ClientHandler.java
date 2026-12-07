@@ -24,6 +24,7 @@ import java.nio.file.Paths;
 import java.text.MessageFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.FutureTask;
 
 import javax.swing.JCheckBox;
 import javax.swing.JOptionPane;
@@ -61,68 +62,55 @@ public class ClientHandler extends Handler {
 		LoaderVersion loaderVersion = queryLoaderVersion();
 		if (loaderVersion == null) return;
 
-		System.out.println("Installing");
+		Path mcPath = getInstallPath();
+		if (mcPath == null) return;
 
-		new Thread(() -> {
-			try {
-				updateProgress(new MessageFormat(Utils.BUNDLE.getString("progress.installing")).format(new Object[]{loaderVersion.name}));
-				Path mcPath = Paths.get(installLocation.getText());
-
-				if (!Files.exists(mcPath)) {
-					throw new RuntimeException(Utils.BUNDLE.getString("progress.exception.no.launcher.directory"));
-				}
-
-				final ProfileInstaller profileInstaller = new ProfileInstaller(mcPath);
-				ProfileInstaller.LauncherType launcherType = null;
-
-				if (createProfile.isSelected()) {
-					List<ProfileInstaller.LauncherType> types = profileInstaller.getInstalledLauncherTypes();
-
-					if (types.size() == 0) {
-						throw new RuntimeException(Utils.BUNDLE.getString("progress.exception.no.launcher.profile"));
-					} else if (types.size() == 1) {
-						launcherType = types.get(0);
-					} else {
-						launcherType = showLauncherTypeSelection();
-
-						if (launcherType == null) {
-							// canceled
-							statusLabel.setText(Utils.BUNDLE.getString("prompt.ready.install"));
-							return;
-						}
-					}
-				}
-
-				String profileName = ClientInstaller.install(mcPath, gameVersion, loaderVersion, this);
-
-				if (createProfile.isSelected()) {
-					if (launcherType == null) {
-						throw new RuntimeException(Utils.BUNDLE.getString("progress.exception.no.launcher.profile"));
-					}
-
-					profileInstaller.setupProfile(profileName, gameVersion, launcherType);
-				}
-
-				SwingUtilities.invokeLater(() -> showInstalledMessage(loaderVersion.name, gameVersion, mcPath.resolve("mods")));
-			} catch (Exception e) {
-				error(e);
-			} finally {
-				buttonInstall.setEnabled(true);
+		boolean shouldCreateProfile = createProfile.isSelected();
+		String message = MessageFormat.format(Utils.BUNDLE.getString("progress.installing"), loaderVersion.name);
+		runInstall(message, () -> {
+			if (!Files.isDirectory(mcPath)) {
+				throw new SetupException("progress.exception.no.launcher.directory");
 			}
-		}).start();
-	}
 
-	private void showInstalledMessage(String loaderVersion, String gameVersion, Path modsDirectory) {
-		new ClientInstallSuccessDialog(InstallerGui.instance, loaderVersion, gameVersion, modsDirectory, this::error).setVisible(true);
+			ProfileInstaller profileInstaller = new ProfileInstaller(mcPath);
+			ProfileInstaller.LauncherType launcherType = null;
+
+			if (shouldCreateProfile) {
+				List<ProfileInstaller.LauncherType> types = profileInstaller.getInstalledLauncherTypes();
+
+				if (types.isEmpty()) {
+					throw new SetupException("progress.exception.no.launcher.profile");
+				}
+
+				if (types.size() == 1) {
+					launcherType = types.get(0);
+				} else {
+					FutureTask<ProfileInstaller.LauncherType> selection = new FutureTask<>(this::showLauncherTypeSelection);
+					SwingUtilities.invokeLater(selection);
+					launcherType = selection.get();
+
+					if (launcherType == null) return null;
+				}
+			}
+
+			String profileName = ClientInstaller.install(mcPath, gameVersion, loaderVersion, this);
+
+			if (launcherType != null) {
+				profileInstaller.setupProfile(profileName, gameVersion, launcherType);
+			}
+
+			return mcPath.resolve("mods");
+		}, modsDirectory -> showInstallSuccess(new ClientInstallSuccessPanel(
+				InstallerGui.instance.getIconImage(), loaderVersion.name, gameVersion, modsDirectory)));
 	}
 
 	private ProfileInstaller.LauncherType showLauncherTypeSelection() {
 		Object[] options = { Utils.BUNDLE.getString("prompt.launcher.type.xbox"), Utils.BUNDLE.getString("prompt.launcher.type.win32")};
 
-		int result = JOptionPane.showOptionDialog(null,
+		int result = JOptionPane.showOptionDialog(InstallerGui.instance,
 				Utils.BUNDLE.getString("prompt.launcher.type.body"),
 				Utils.BUNDLE.getString("installer.title"),
-				JOptionPane.YES_NO_CANCEL_OPTION,
+				JOptionPane.DEFAULT_OPTION,
 				JOptionPane.QUESTION_MESSAGE,
 				null,
 				options,
@@ -137,7 +125,7 @@ public class ClientHandler extends Handler {
 	}
 
 	private void showLauncherOpenMessage() {
-		int result = JOptionPane.showConfirmDialog(null, Utils.BUNDLE.getString("prompt.launcher.open.body"), Utils.BUNDLE.getString("prompt.launcher.open.tile"), JOptionPane.YES_NO_OPTION);
+		int result = JOptionPane.showConfirmDialog(InstallerGui.instance, Utils.BUNDLE.getString("prompt.launcher.open.body"), Utils.BUNDLE.getString("prompt.launcher.open.tile"), JOptionPane.YES_NO_OPTION);
 
 		if (result == JOptionPane.YES_OPTION) {
 			doInstall();

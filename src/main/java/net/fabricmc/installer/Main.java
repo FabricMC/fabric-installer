@@ -21,10 +21,11 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+import javax.swing.SwingUtilities;
+
 import net.fabricmc.installer.client.ClientHandler;
 import net.fabricmc.installer.server.ServerHandler;
 import net.fabricmc.installer.util.ArgumentParser;
-import net.fabricmc.installer.util.CrashDialog;
 import net.fabricmc.installer.util.FabricService;
 import net.fabricmc.installer.util.MetaHandler;
 import net.fabricmc.installer.util.OperatingSystem;
@@ -73,12 +74,7 @@ public class Main {
 		}
 
 		if (command == null) {
-			try {
-				InstallerGui.start();
-			} catch (Exception e) {
-				e.printStackTrace();
-				new CrashDialog(e);
-			}
+			SwingUtilities.invokeLater(InstallerGui::start);
 		} else if (command.equals("help")) {
 			System.out.println("help - Opens this menu");
 			HANDLERS.forEach(handler -> System.out.printf("%s %s\n", handler.name().toLowerCase(), handler.cliHelp()));

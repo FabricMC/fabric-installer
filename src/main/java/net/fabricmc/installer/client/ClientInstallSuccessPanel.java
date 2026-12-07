@@ -17,72 +17,43 @@
 package net.fabricmc.installer.client;
 
 import java.awt.BorderLayout;
-import java.awt.Component;
 import java.awt.Desktop;
 import java.awt.Dimension;
 import java.awt.Image;
-import java.awt.Window;
 import java.net.URI;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.text.MessageFormat;
 import java.util.function.Consumer;
 
 import javax.swing.BorderFactory;
 import javax.swing.ImageIcon;
-import javax.swing.JButton;
-import javax.swing.JComponent;
-import javax.swing.JDialog;
 import javax.swing.JEditorPane;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JSeparator;
-import javax.swing.KeyStroke;
-import javax.swing.LayoutFocusTraversalPolicy;
 import javax.swing.event.HyperlinkEvent;
 
-import net.fabricmc.installer.InstallerGui;
 import net.fabricmc.installer.ui.InstallerTheme;
 import net.fabricmc.installer.util.Reference;
 import net.fabricmc.installer.util.Utils;
 
-@SuppressWarnings("serial")
-final class ClientInstallSuccessDialog extends JDialog {
-	ClientInstallSuccessDialog(InstallerGui owner, String loaderVersion, String gameVersion, Path modsDirectory, Consumer<Throwable> onError) {
-		super(owner, Utils.BUNDLE.getString("prompt.install.successful.title"), true);
-		setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-		setResizable(false);
+final class ClientInstallSuccessPanel extends JPanel {
+	ClientInstallSuccessPanel(Image iconImage, String loaderVersion, String gameVersion, Path modsDirectory) {
+		super(new BorderLayout(0, 8));
+		setOpaque(false);
 
-		JPanel body = new JPanel(new BorderLayout(16, 0));
-		Image iconImage = owner.getIconImage().getScaledInstance(40, 40, Image.SCALE_SMOOTH);
-		body.add(new JLabel(new ImageIcon(iconImage)), BorderLayout.LINE_START);
+		Image logo = iconImage.getScaledInstance(48, 48, Image.SCALE_SMOOTH);
+		add(new JLabel(new ImageIcon(logo), JLabel.CENTER), BorderLayout.NORTH);
 
-		JEditorPane pane = createMessagePane(loaderVersion, gameVersion, modsDirectory, onError);
-		body.add(pane, BorderLayout.CENTER);
-
-		JButton done = new JButton(Utils.BUNDLE.getString("progress.done"));
-		InstallerTheme.primaryButton(done);
-		done.addActionListener(event -> dispose());
-
-		JPanel footer = new JPanel(new BorderLayout(0, 12));
-		footer.add(new JSeparator(), BorderLayout.NORTH);
-		footer.add(done, BorderLayout.LINE_END);
-
-		JPanel content = new JPanel(new BorderLayout(0, 18));
-		content.setBorder(BorderFactory.createEmptyBorder(20, 24, 16, 24));
-		content.add(body, BorderLayout.CENTER);
-		content.add(footer, BorderLayout.PAGE_END);
-		setContentPane(content);
-
-		getRootPane().setDefaultButton(done);
-		getRootPane().registerKeyboardAction(event -> dispose(), KeyStroke.getKeyStroke("ESCAPE"), JComponent.WHEN_IN_FOCUSED_WINDOW);
-		setFocusTraversalPolicy(new LayoutFocusTraversalPolicy() {
-			@Override
-			public Component getInitialComponent(Window window) {
-				return done;
-			}
+		JLabel linkError = new JLabel(Utils.BUNDLE.getString("prompt.error.link"), JLabel.CENTER);
+		InstallerTheme.setTextColor(linkError, "Label", "Installer.error");
+		linkError.setVisible(false);
+		add(linkError, BorderLayout.SOUTH);
+		JEditorPane pane = createMessagePane(loaderVersion, gameVersion, modsDirectory, exception -> {
+			exception.printStackTrace();
+			linkError.setVisible(true);
 		});
-		pack();
-		setLocationRelativeTo(owner);
+		add(pane, BorderLayout.CENTER);
 	}
 
 	private static JEditorPane createMessagePane(String loaderVersion, String gameVersion, Path modsDirectory, Consumer<Throwable> onError) {
@@ -91,7 +62,7 @@ final class ClientInstallSuccessDialog extends JDialog {
 		// Swing's accessible hyperlink action requires a URL protocol it can resolve.
 		String modsHref = modsUri.toString().replace("&", "&amp;");
 		message = message.replace("href=\"fabric://mods\"", "href=\"" + modsHref + "\"");
-		JEditorPane pane = InstallerTheme.messagePane(message);
+		JEditorPane pane = InstallerTheme.messagePane("<div align=\"center\">" + message + "</div>");
 		pane.setBorder(BorderFactory.createEmptyBorder());
 		pane.addHyperlinkListener(event -> {
 			if (event.getEventType() != HyperlinkEvent.EventType.ACTIVATED) {
@@ -102,7 +73,7 @@ final class ClientInstallSuccessDialog extends JDialog {
 				URI target = event.getURL().toURI();
 
 				if (modsUri.equals(target)) {
-					Desktop.getDesktop().open(modsDirectory.toRealPath().toFile());
+					Desktop.getDesktop().open(Files.createDirectories(modsDirectory).toFile());
 				} else if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
 					Desktop.getDesktop().browse(target);
 				} else {
@@ -113,10 +84,15 @@ final class ClientInstallSuccessDialog extends JDialog {
 			}
 		});
 
-		// Measure the wrapped height at the dialog's text width.
-		int textWidth = 440;
+		updateMessageSize(pane);
+		pane.addPropertyChangeListener("UI", event -> updateMessageSize(pane));
+		return pane;
+	}
+
+	private static void updateMessageSize(JEditorPane pane) {
+		int textWidth = 450;
+		pane.setPreferredSize(null);
 		pane.setSize(textWidth, Short.MAX_VALUE);
 		pane.setPreferredSize(new Dimension(textWidth, pane.getPreferredSize().height));
-		return pane;
 	}
 }

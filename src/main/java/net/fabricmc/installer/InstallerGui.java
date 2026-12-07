@@ -22,30 +22,40 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Image;
 import java.awt.Toolkit;
-import java.io.IOException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 
 import javax.swing.BorderFactory;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 
 import net.fabricmc.installer.ui.InstallerSidebar;
 import net.fabricmc.installer.ui.InstallerTheme;
 import net.fabricmc.installer.ui.InstallerWindowChrome;
+import net.fabricmc.installer.util.MetaHandler.GameVersion;
 import net.fabricmc.installer.util.Utils;
 
-@SuppressWarnings("serial")
 public class InstallerGui extends JFrame {
+	static final int PAGE_HORIZONTAL_INSET = 28;
+
+	public static final Executor BACKGROUND_EXECUTOR = Executors.newSingleThreadExecutor(task -> {
+		Thread thread = new Thread(task, "Fabric installer background worker");
+		thread.setDaemon(true);
+		return thread;
+	});
+
 	public static InstallerGui instance;
 
 	private final InstallerWindowChrome chrome;
 
-	public InstallerGui() throws IOException {
+	public InstallerGui() {
 		setUndecorated(true);
 		setTitle(Utils.BUNDLE.getString("installer.title"));
 		setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
@@ -56,11 +66,9 @@ public class InstallerGui extends JFrame {
 		chrome = createContent(iconImage);
 		setContentPane(chrome);
 		instance = this;
-
-		Main.loadMetadata();
 	}
 
-	public static void start() throws IOException {
+	public static void start() {
 		InstallerTheme.install();
 		InstallerGui dialog = new InstallerGui();
 		dialog.pack();
@@ -68,6 +76,31 @@ public class InstallerGui extends JFrame {
 		dialog.setLocationRelativeTo(null);
 		dialog.chrome.enableRoundedCorners();
 		dialog.setVisible(true);
+		dialog.loadMetadata();
+	}
+
+	private void loadMetadata() {
+		BACKGROUND_EXECUTOR.execute(() -> {
+			try {
+				Main.loadMetadata();
+
+				if (Main.GAME_VERSION_META.getVersions().stream().noneMatch(GameVersion::isStable)) {
+					throw new IllegalStateException("No stable Minecraft versions in metadata");
+				}
+			} catch (RuntimeException exception) {
+				exception.printStackTrace();
+				SwingUtilities.invokeLater(() -> {
+					Main.HANDLERS.forEach(handler -> handler.showMetadataError(exception));
+					updateSize();
+				});
+				return;
+			}
+
+			SwingUtilities.invokeLater(() -> {
+				Main.HANDLERS.forEach(Handler::showVersions);
+				updateSize();
+			});
+		});
 	}
 
 	void updateSize() {
@@ -84,10 +117,11 @@ public class InstallerGui extends JFrame {
 			String tab = "tab." + handler.name().toLowerCase(Locale.ROOT);
 			JPanel page = new JPanel(new BorderLayout(0, 14));
 			page.setOpaque(false);
-			page.setBorder(BorderFactory.createEmptyBorder(24, 28, 24, 28));
+			page.setBorder(BorderFactory.createEmptyBorder(24, 0, 24, 0));
 
 			JLabel heading = new JLabel(Utils.BUNDLE.getString(tab));
 			heading.setFont(heading.getFont().deriveFont(Font.BOLD, 24f));
+			heading.setBorder(BorderFactory.createEmptyBorder(0, PAGE_HORIZONTAL_INSET, 0, PAGE_HORIZONTAL_INSET));
 			page.add(heading, BorderLayout.NORTH);
 			page.add(handler.makePanel(this), BorderLayout.CENTER);
 			pages.add(page, tab);

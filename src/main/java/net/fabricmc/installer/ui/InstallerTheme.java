@@ -112,6 +112,8 @@ public final class InstallerTheme {
 				"textForeground", foreground,
 				"Panel.background", background,
 				"Label.foreground", foreground,
+				"TextArea.foreground", foreground,
+				"TextArea.background", field,
 				"List.background", field,
 				"List[Selected].textBackground", selection,
 				"List[Selected].textForeground", selectedText,
@@ -140,6 +142,11 @@ public final class InstallerTheme {
 		replacePainters(defaults, "ToggleButton[", "backgroundPainter", InstallerTheme::paintButton);
 		replacePainters(defaults, "TextField[", "backgroundPainter", InstallerTheme::paintField);
 		replacePainters(defaults, "TextField[", "borderPainter", EMPTY_PAINTER);
+		replacePainters(defaults, "EditorPane[", "backgroundPainter", EMPTY_PAINTER);
+		replacePainters(defaults, "TextArea[", "backgroundPainter", (graphics, component, width, height) -> {
+			graphics.setColor(field);
+			graphics.fillRect(0, 0, width, height);
+		});
 		replacePainters(defaults, "ComboBox[", "backgroundPainter", InstallerTheme::paintField);
 		replacePainters(defaults, "ComboBox:\"ComboBox.arrowButton\"[", "foregroundPainter", InstallerTheme::paintArrow);
 		replacePainters(defaults, "CheckBox[", "iconPainter", InstallerTheme::paintCheckBox);
@@ -192,19 +199,23 @@ public final class InstallerTheme {
 	}
 
 	public static JEditorPane messagePane(String body) {
-		Color background = color("Installer.background");
-		Color link = color("Component.linkColor");
-		String html = String.format(Locale.ROOT,
-				"<html><head><style>body { background-color: #%06x; } a { color: #%06x; }</style></head><body>%s</body></html>",
-				background.getRGB() & 0xFFFFFF, link.getRGB() & 0xFFFFFF, body);
-		JEditorPane pane = new JEditorPane("text/html", html);
+		JEditorPane pane = new JEditorPane("text/html", "");
 		pane.putClientProperty(JEditorPane.HONOR_DISPLAY_PROPERTIES, true);
-		pane.setFont(UIManager.getFont("Label.font").deriveFont(Font.PLAIN));
-		pane.setForeground(color("Label.foreground"));
-		pane.setBackground(background);
 		pane.setOpaque(false);
 		pane.setEditable(false);
+		styleMessage(pane, body);
+		pane.addPropertyChangeListener("UI", event -> styleMessage(pane, body));
 		return pane;
+	}
+
+	private static void styleMessage(JEditorPane pane, String body) {
+		Color foreground = color("Label.foreground");
+		Color link = color("Component.linkColor");
+		pane.setFont(UIManager.getFont("Label.font").deriveFont(Font.PLAIN));
+		pane.setForeground(foreground);
+		pane.setText(String.format(Locale.ROOT,
+				"<html><head><style>body { font-family: sans-serif; color: #%06x; } a { color: #%06x; }</style></head><body>%s</body></html>",
+				foreground.getRGB() & 0xFFFFFF, link.getRGB() & 0xFFFFFF, body));
 	}
 
 	static void borderlessButton(JButton button) {
