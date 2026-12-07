@@ -37,6 +37,7 @@ import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JSeparator;
@@ -221,6 +222,10 @@ public abstract class Handler implements InstallerProgress {
 	protected void showSetupError(String messageKey, Throwable error) {
 		error.printStackTrace();
 		operationPanel.showError(Utils.BUNDLE.getString(messageKey), error);
+	}
+
+	protected void showInstallSuccess(JComponent message) {
+		operationPanel.showSuccess(message);
 	}
 
 	protected <T> void runInstall(String message, Callable<T> install, Consumer<T> onSuccess) {

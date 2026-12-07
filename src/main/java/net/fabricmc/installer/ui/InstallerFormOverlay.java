@@ -113,6 +113,19 @@ public final class InstallerFormOverlay extends JPanel {
 		showStatus();
 	}
 
+	public void showSuccess(JComponent message) {
+		status.removeAll();
+
+		addStatus(message, 14);
+
+		JButton done = new JButton(Utils.BUNDLE.getString("progress.done"));
+		InstallerTheme.primaryButton(done);
+		done.addActionListener(event -> showForm());
+		addStatus(done, 0);
+		showStatus();
+		done.requestFocusInWindow();
+	}
+
 	private void showStatus() {
 		overlay.clearImage();
 		cards.show(this, "status");

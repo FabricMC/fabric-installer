@@ -100,7 +100,8 @@ public class ClientHandler extends Handler {
 			}
 
 			return mcPath.resolve("mods");
-		}, modsDirectory -> new ClientInstallSuccessDialog(InstallerGui.instance, loaderVersion.name, gameVersion, modsDirectory).setVisible(true));
+		}, modsDirectory -> showInstallSuccess(new ClientInstallSuccessPanel(
+				InstallerGui.instance.getIconImage(), loaderVersion.name, gameVersion, modsDirectory)));
 	}
 
 	private ProfileInstaller.LauncherType showLauncherTypeSelection() {
