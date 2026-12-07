@@ -18,72 +18,18 @@ package net.fabricmc.installer.util;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.text.DateFormat;
-import java.text.SimpleDateFormat;
 import java.util.Arrays;
-import java.util.Base64;
 import java.util.Locale;
-import java.util.PropertyResourceBundle;
-import java.util.ResourceBundle;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class Utils {
-	public static final DateFormat ISO_8601 = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ");
-	public static final ResourceBundle BUNDLE = ResourceBundle.getBundle("lang/installer", Locale.getDefault(), new ResourceBundle.Control() {
-		@Override
-		public ResourceBundle newBundle(String baseName, Locale locale, String format, ClassLoader loader, boolean reload) throws IllegalAccessException, InstantiationException, IOException {
-			final String bundleName = toBundleName(baseName, locale);
-			final String resourceName = toResourceName(bundleName, "properties").toLowerCase(Locale.ROOT);
-
-			try (InputStream stream = loader.getResourceAsStream(resourceName)) {
-				if (stream != null) {
-					try (InputStreamReader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
-						return new PropertyResourceBundle(reader);
-					}
-				}
-			}
-
-			return super.newBundle(baseName, locale, format, loader, reload);
-		}
-	});
-
-	public static Path findDefaultInstallDir() {
-		Path dir;
-
-		if (OperatingSystem.CURRENT == OperatingSystem.WINDOWS && System.getenv("APPDATA") != null) {
-			dir = Paths.get(System.getenv("APPDATA")).resolve(".minecraft");
-		} else {
-			String home = System.getProperty("user.home", ".");
-			Path homeDir = Paths.get(home);
-
-			if (OperatingSystem.CURRENT == OperatingSystem.MACOS) {
-				dir = homeDir.resolve("Library").resolve("Application Support").resolve("minecraft");
-			} else {
-				dir = homeDir.resolve(".minecraft");
-
-				if (OperatingSystem.CURRENT == OperatingSystem.LINUX && !Files.exists(dir)) {
-					// https://github.com/flathub/com.mojang.Minecraft
-					final Path flatpack = homeDir.resolve(".var").resolve("app").resolve("com.mojang.Minecraft").resolve(".minecraft");
-
-					if (Files.exists(flatpack)) {
-						dir = flatpack;
-					}
-				}
-			}
-		}
-
-		return dir.toAbsolutePath().normalize();
-	}
-
 	public static String readString(Path path) throws IOException {
 		return new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
 	}
@@ -114,25 +60,6 @@ public class Utils {
 
 	public static void writeToFile(Path path, String string) throws IOException {
 		Files.write(path, string.getBytes(StandardCharsets.UTF_8));
-	}
-
-	public static String getProfileIcon() {
-		try (InputStream is = Utils.class.getClassLoader().getResourceAsStream("profile_icon.png")) {
-			byte[] ret = new byte[4096];
-			int offset = 0;
-			int len;
-
-			while ((len = is.read(ret, offset, ret.length - offset)) != -1) {
-				offset += len;
-				if (offset == ret.length) ret = Arrays.copyOf(ret, ret.length * 2);
-			}
-
-			return "data:image/png;base64," + Base64.getEncoder().encodeToString(Arrays.copyOf(ret, offset));
-		} catch (IOException e) {
-			e.printStackTrace();
-		}
-
-		return "TNT"; // Fallback to TNT icon if we cant load Fabric icon.
 	}
 
 	public static String sha1String(Path path) throws IOException {

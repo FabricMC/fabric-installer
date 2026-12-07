@@ -43,7 +43,7 @@ import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
-import net.fabricmc.installer.util.Utils;
+import net.fabricmc.installer.util.Localization;
 
 public final class InstallerSidebar extends JPanel {
 	public InstallerSidebar(JFrame window, Image iconImage, List<String> tabs, Consumer<String> selectPage, Runnable updateSize) {
@@ -74,7 +74,7 @@ public final class InstallerSidebar extends JPanel {
 		brand.setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 4));
 		add(brand, BorderLayout.NORTH);
 
-		String[] titles = tabs.stream().map(Utils.BUNDLE::getString).toArray(String[]::new);
+		String[] titles = tabs.stream().map(Localization.BUNDLE::getString).toArray(String[]::new);
 		JList<String> navigation = new JList<>(titles);
 		navigation.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 		navigation.setFixedCellHeight(38);
@@ -107,7 +107,7 @@ public final class InstallerSidebar extends JPanel {
 		footer.add(darkMode);
 
 		String version = InstallerSidebar.class.getPackage().getImplementationVersion();
-		JLabel versionLabel = new JLabel(version != null ? version : Utils.BUNDLE.getString("installer.version.development"));
+		JLabel versionLabel = new JLabel(version != null ? version : Localization.BUNDLE.getString("installer.version.development"));
 		versionLabel.setFont(versionLabel.getFont().deriveFont(11f));
 		versionLabel.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 0));
 		InstallerTheme.setTextColor(versionLabel, "Label", "Installer.secondaryText");
@@ -122,7 +122,7 @@ public final class InstallerSidebar extends JPanel {
 	}
 
 	private static void updateThemeButtonLabel(JToggleButton button) {
-		String label = Utils.BUNDLE.getString(button.isSelected() ? "theme.light" : "theme.dark");
+		String label = Localization.BUNDLE.getString(button.isSelected() ? "theme.light" : "theme.dark");
 		button.getAccessibleContext().setAccessibleName(label);
 		button.setToolTipText(label);
 	}

@@ -52,7 +52,7 @@ import net.fabricmc.installer.util.ArgumentParser;
 import net.fabricmc.installer.util.InstallerProgress;
 import net.fabricmc.installer.util.MetaHandler;
 import net.fabricmc.installer.util.MetaHandler.GameVersion;
-import net.fabricmc.installer.util.Utils;
+import net.fabricmc.installer.util.Localization;
 
 public abstract class Handler implements InstallerProgress {
 	private static final String SELECT_CUSTOM_ITEM = "(select custom)";
@@ -99,7 +99,7 @@ public abstract class Handler implements InstallerProgress {
 		addRow(form, c, "prompt.game.version",
 				gameVersionComboBox = new JComboBox<>(),
 				createSpacer(),
-				snapshotCheckBox = new JCheckBox(Utils.BUNDLE.getString("option.show.snapshots")));
+				snapshotCheckBox = new JCheckBox(Localization.BUNDLE.getString("option.show.snapshots")));
 		gameVersionComboBox.setEnabled(false);
 		snapshotCheckBox.setEnabled(false);
 		snapshotCheckBox.addActionListener(e -> {
@@ -115,7 +115,7 @@ public abstract class Handler implements InstallerProgress {
 				installLocation = new JTextField(20),
 				createSpacer(),
 				selectFolderButton = new JButton("…"));
-		selectFolderButton.getAccessibleContext().setAccessibleName(Utils.BUNDLE.getString("prompt.select.location"));
+		selectFolderButton.getAccessibleContext().setAccessibleName(Localization.BUNDLE.getString("prompt.select.location"));
 		selectFolderButton.addActionListener(e -> {
 			File selected = FilePickers.chooseInstallDirectory(installerGui, new File(installLocation.getText()));
 
@@ -127,7 +127,7 @@ public abstract class Handler implements InstallerProgress {
 		setupPane2(form, c, installerGui);
 
 		statusLabel = new JLabel();
-		buttonInstall = new JButton(Utils.BUNDLE.getString("prompt.install"));
+		buttonInstall = new JButton(Localization.BUNDLE.getString("prompt.install"));
 		buttonInstall.setEnabled(false);
 		InstallerTheme.primaryButton(buttonInstall);
 		buttonInstall.addActionListener(e -> {
@@ -142,7 +142,7 @@ public abstract class Handler implements InstallerProgress {
 		pane.add(footer, BorderLayout.SOUTH);
 
 		operationPanel = new InstallerFormOverlay(pane);
-		operationPanel.showProgress(Utils.BUNDLE.getString("prompt.loading.versions"));
+		operationPanel.showProgress(Localization.BUNDLE.getString("prompt.loading.versions"));
 		return operationPanel;
 	}
 
@@ -166,12 +166,12 @@ public abstract class Handler implements InstallerProgress {
 		snapshotCheckBox.setEnabled(true);
 		loaderVersionComboBox.setEnabled(true);
 		buttonInstall.setEnabled(true);
-		statusLabel.setText(Utils.BUNDLE.getString("prompt.ready.install"));
+		statusLabel.setText(Localization.BUNDLE.getString("prompt.ready.install"));
 		operationPanel.showForm();
 	}
 
 	void showMetadataError(Throwable throwable) {
-		operationPanel.showError(Utils.BUNDLE.getString("prompt.error.versions"), throwable);
+		operationPanel.showError(Localization.BUNDLE.getString("prompt.error.versions"), throwable);
 	}
 
 	private void updateGameVersions() {
@@ -221,7 +221,7 @@ public abstract class Handler implements InstallerProgress {
 
 	protected void showSetupError(String messageKey, Throwable error) {
 		error.printStackTrace();
-		operationPanel.showError(Utils.BUNDLE.getString(messageKey), error);
+		operationPanel.showError(Localization.BUNDLE.getString(messageKey), error);
 	}
 
 	protected void showInstallSuccess(JComponent message) {
@@ -242,7 +242,7 @@ public abstract class Handler implements InstallerProgress {
 
 			SwingUtilities.invokeLater(() -> {
 				String status = result == null ? "prompt.ready.install" : "progress.done";
-				statusLabel.setText(Utils.BUNDLE.getString(status));
+				statusLabel.setText(Localization.BUNDLE.getString(status));
 				buttonInstall.setEnabled(true);
 				operationPanel.showForm();
 
@@ -261,9 +261,9 @@ public abstract class Handler implements InstallerProgress {
 	@Override
 	public void error(Throwable throwable) {
 		throwable.printStackTrace();
-		String message = throwable instanceof SetupException ? throwable.getMessage() : Utils.BUNDLE.getString("prompt.error.install");
+		String message = throwable instanceof SetupException ? throwable.getMessage() : Localization.BUNDLE.getString("prompt.error.install");
 		SwingUtilities.invokeLater(() -> {
-			statusLabel.setText(Utils.BUNDLE.getString("prompt.ready.install"));
+			statusLabel.setText(Localization.BUNDLE.getString("prompt.ready.install"));
 			buttonInstall.setEnabled(true);
 			operationPanel.showError(message, throwable);
 		});
@@ -271,7 +271,7 @@ public abstract class Handler implements InstallerProgress {
 
 	protected static final class SetupException extends Exception {
 		public SetupException(String messageKey) {
-			super(Utils.BUNDLE.getString(messageKey));
+			super(Localization.BUNDLE.getString(messageKey));
 		}
 	}
 
@@ -282,7 +282,7 @@ public abstract class Handler implements InstallerProgress {
 			c.gridwidth = 1;
 			c.fill = GridBagConstraints.NONE;
 			c.weightx = 0;
-			JLabel fieldLabel = new JLabel(Utils.BUNDLE.getString(label));
+			JLabel fieldLabel = new JLabel(Localization.BUNDLE.getString(label));
 			fieldLabel.setLabelFor(components[0]);
 			fieldLabel.setBorder(new EmptyBorder(0, 0, 0, 16));
 			parent.add(fieldLabel, c);

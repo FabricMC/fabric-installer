@@ -37,8 +37,8 @@ import net.fabricmc.installer.LoaderVersion;
 import net.fabricmc.installer.ui.InstallerTheme;
 import net.fabricmc.installer.util.ArgumentParser;
 import net.fabricmc.installer.util.InstallerProgress;
+import net.fabricmc.installer.util.Localization;
 import net.fabricmc.installer.util.Reference;
-import net.fabricmc.installer.util.Utils;
 
 public class ServerHandler extends Handler {
 	@Override
@@ -57,9 +57,9 @@ public class ServerHandler extends Handler {
 
 		Path directory = installPath.toAbsolutePath();
 		String version = String.format("%s(%s)", loaderVersion.name, gameVersion);
-		String message = MessageFormat.format(Utils.BUNDLE.getString("progress.installing.server"), version);
+		String message = MessageFormat.format(Localization.BUNDLE.getString("progress.installing.server"), version);
 		runInstall(message, () -> {
-			ServerInstaller.install(directory, loaderVersion, gameVersion, this);
+			ServerInstaller.install(directory, loaderVersion, gameVersion, Localization.localizeProgress(this));
 			return this;
 		}, ServerPostInstallDialog::show);
 	}
@@ -74,17 +74,17 @@ public class ServerHandler extends Handler {
 
 		LoaderVersion loaderVersion = new LoaderVersion(getLoaderVersion(args));
 		String gameVersion = getGameVersion(args);
-		ServerInstaller.install(dir, loaderVersion, gameVersion, InstallerProgress.CONSOLE);
+		ServerInstaller.install(dir, loaderVersion, gameVersion, Localization.localizeProgress(InstallerProgress.CONSOLE));
 
 		if (args.has("downloadMinecraft")) {
-			InstallerProgress.CONSOLE.updateProgress(Utils.BUNDLE.getString("progress.download.minecraft"));
+			InstallerProgress.CONSOLE.updateProgress(Localization.BUNDLE.getString("progress.download.minecraft"));
 			Path serverJar = dir.resolve("server.jar");
 			MinecraftServerDownloader downloader = new MinecraftServerDownloader(gameVersion);
 			downloader.downloadMinecraftServer(serverJar);
-			InstallerProgress.CONSOLE.updateProgress(Utils.BUNDLE.getString("progress.done"));
+			InstallerProgress.CONSOLE.updateProgress(Localization.BUNDLE.getString("progress.done"));
 		}
 
-		InstallerProgress.CONSOLE.updateProgress(new MessageFormat(Utils.BUNDLE.getString("progress.done.start.server")).format(new Object[]{ServerInstaller.DEFAULT_LAUNCH_JAR_NAME}));
+		InstallerProgress.CONSOLE.updateProgress(new MessageFormat(Localization.BUNDLE.getString("progress.done.start.server")).format(new Object[]{ServerInstaller.DEFAULT_LAUNCH_JAR_NAME}));
 	}
 
 	@Override
@@ -98,7 +98,7 @@ public class ServerHandler extends Handler {
 			return;
 		}
 
-		JButton link = new JButton(Utils.BUNDLE.getString("prompt.server.launcher"));
+		JButton link = new JButton(Localization.BUNDLE.getString("prompt.server.launcher"));
 		InstallerTheme.linkButton(link);
 		link.setCursor(new Cursor(Cursor.HAND_CURSOR));
 		link.addActionListener(event -> {

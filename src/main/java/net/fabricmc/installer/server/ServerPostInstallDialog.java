@@ -57,6 +57,7 @@ import mjson.Json;
 import net.fabricmc.installer.InstallerGui;
 import net.fabricmc.installer.ui.InstallerFormOverlay;
 import net.fabricmc.installer.util.LauncherMeta;
+import net.fabricmc.installer.util.Localization;
 import net.fabricmc.installer.util.Utils;
 
 public class ServerPostInstallDialog extends JDialog {
@@ -88,19 +89,19 @@ public class ServerPostInstallDialog extends JDialog {
 	}
 
 	private void initComponents() {
-		addRow(panel, panel -> panel.add(fontSize(new JLabel(Utils.BUNDLE.getString("progress.done.server")), 20)));
+		addRow(panel, panel -> panel.add(fontSize(new JLabel(Localization.BUNDLE.getString("progress.done.server")), 20)));
 
-		addRow(panel, panel -> panel.add(fontSize(new JLabel(Utils.BUNDLE.getString("prompt.server.info.jar")), 15)));
+		addRow(panel, panel -> panel.add(fontSize(new JLabel(Localization.BUNDLE.getString("prompt.server.info.jar")), 15)));
 		addRow(panel, panel -> {
 			updateServerJarLabel();
 			panel.add(serverJarLabel);
 
-			downloadButton = new JButton(Utils.BUNDLE.getString("prompt.server.jar"));
+			downloadButton = new JButton(Localization.BUNDLE.getString("prompt.server.jar"));
 			downloadButton.addActionListener(e -> doServerJarDownload());
 			panel.add(downloadButton);
 		});
 
-		addRow(panel, panel -> panel.add(fontSize(new JLabel(Utils.BUNDLE.getString("prompt.server.info.command")), 15)));
+		addRow(panel, panel -> panel.add(fontSize(new JLabel(Localization.BUNDLE.getString("prompt.server.info.command")), 15)));
 		addRow(panel, panel -> {
 			JTextField textField = new JTextField(launchCommand);
 			textField.setHorizontalAlignment(JTextField.CENTER);
@@ -108,14 +109,14 @@ public class ServerPostInstallDialog extends JDialog {
 		});
 
 		addRow(panel, panel -> {
-			panel.add(new JLabel(Utils.BUNDLE.getString("prompt.server.info.scipt")));
-			generateButton = new JButton(Utils.BUNDLE.getString("prompt.server.generate"));
+			panel.add(new JLabel(Localization.BUNDLE.getString("prompt.server.info.scipt")));
+			generateButton = new JButton(Localization.BUNDLE.getString("prompt.server.generate"));
 			generateButton.addActionListener(e -> generateLaunchScripts());
 			panel.add(generateButton);
 		});
 
 		addRow(panel, panel -> {
-			JButton closeButton = new JButton(Utils.BUNDLE.getString("progress.done"));
+			JButton closeButton = new JButton(Localization.BUNDLE.getString("progress.done"));
 			closeButton.addActionListener(e -> {
 				setVisible(false);
 				dispose();
@@ -160,10 +161,10 @@ public class ServerPostInstallDialog extends JDialog {
 		}
 
 		if (isValidJarPresent()) {
-			serverJarLabel.setText(new MessageFormat(Utils.BUNDLE.getString("prompt.server.jar.valid")).format(new Object[]{minecraftVersion}));
+			serverJarLabel.setText(new MessageFormat(Localization.BUNDLE.getString("prompt.server.jar.valid")).format(new Object[]{minecraftVersion}));
 			serverJarLabel.setForeground(UIManager.getColor("Installer.success"));
 		} else {
-			serverJarLabel.setText(new MessageFormat(Utils.BUNDLE.getString("prompt.server.jar.invalid")).format(new Object[]{minecraftVersion}));
+			serverJarLabel.setText(new MessageFormat(Localization.BUNDLE.getString("prompt.server.jar.invalid")).format(new Object[]{minecraftVersion}));
 			serverJarLabel.setForeground(UIManager.getColor("Installer.error"));
 		}
 	}
@@ -195,7 +196,7 @@ public class ServerPostInstallDialog extends JDialog {
 					while ((len = inputStream.read(buffer, 0, buffer.length)) >= 0) {
 						downloaded += len;
 
-						final String labelText = new MessageFormat(Utils.BUNDLE.getString("prompt.server.downloading")).format(new Object[] {downloaded / MB, finalSize / MB});
+						final String labelText = new MessageFormat(Localization.BUNDLE.getString("prompt.server.downloading")).format(new Object[] {downloaded / MB, finalSize / MB});
 						SwingUtilities.invokeLater(() -> {
 							serverJarLabel.setForeground(UIManager.getColor("Label.foreground"));
 							serverJarLabel.setText(labelText);
@@ -223,7 +224,7 @@ public class ServerPostInstallDialog extends JDialog {
 
 		boolean exists = launchScripts.entrySet().stream().anyMatch(entry -> Files.exists(entry.getKey()));
 
-		if (exists && (JOptionPane.showConfirmDialog(this, Utils.BUNDLE.getString("prompt.server.overwrite"), "Warning", JOptionPane.YES_NO_OPTION) == JOptionPane.NO_OPTION)) {
+		if (exists && (JOptionPane.showConfirmDialog(this, Localization.BUNDLE.getString("prompt.server.overwrite"), "Warning", JOptionPane.YES_NO_OPTION) == JOptionPane.NO_OPTION)) {
 			return;
 		}
 
@@ -249,7 +250,7 @@ public class ServerPostInstallDialog extends JDialog {
 
 	private void showError(IOException error) {
 		error.printStackTrace();
-		Runnable showDetails = () -> InstallerFormOverlay.showDetails(this, Utils.BUNDLE.getString("prompt.exception.occurrence"), error);
+		Runnable showDetails = () -> InstallerFormOverlay.showDetails(this, Localization.BUNDLE.getString("prompt.exception.occurrence"), error);
 
 		if (SwingUtilities.isEventDispatchThread()) {
 			showDetails.run();
@@ -267,7 +268,7 @@ public class ServerPostInstallDialog extends JDialog {
 	public static void show(ServerHandler serverHandler) {
 		ServerPostInstallDialog dialog = new ServerPostInstallDialog(serverHandler);
 		dialog.pack();
-		dialog.setTitle(Utils.BUNDLE.getString("installer.title"));
+		dialog.setTitle(Localization.BUNDLE.getString("installer.title"));
 		dialog.setLocationRelativeTo(InstallerGui.instance);
 		dialog.setVisible(true);
 	}

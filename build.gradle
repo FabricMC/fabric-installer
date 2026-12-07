@@ -2,7 +2,6 @@ plugins {
 	id 'java'
 	id 'maven-publish'
 	id "checkstyle"
-	id "com.gradleup.shadow" version "8.3.0"
 	id "com.diffplug.spotless" version "6.20.0"
 	id "de.undercouch.download" version "5.6.0"
 	id "me.modmuss50.remotesign" version "0.4.0"
@@ -26,10 +25,21 @@ def nativeLibDistributions = [
 		"windows-ARM64", "windows-Win32", "windows-x64", "macos-x86_64_arm64"
 ]
 
+sourceSets {
+	serverLauncher
+}
+
+configurations {
+	implementation.extendsFrom serverLauncherImplementation
+	runtimeOnly.extendsFrom serverLauncherRuntimeOnly
+}
+
 dependencies {
-	implementation ('org.sharegov:mjson:1.4.1') {
+	serverLauncherImplementation ('org.sharegov:mjson:1.4.1') {
 		transitive false
 	}
+	implementation sourceSets.serverLauncher.output
+
 	nativeLibDistributions.each {
 		implementation "net.fabricmc.fabric-installer-native-lib:${it}:${nativeLibVersion}"
 	}
@@ -58,35 +68,39 @@ checkstyle {
 	toolVersion = "8.45"
 }
 
-shadowJar {
+def bundleRuntime = { Jar archive, Configuration classpath ->
+	archive.dependsOn classpath
+	archive.from({
+		classpath.collect { it.name.endsWith('.jar') ? zipTree(it) : it }
+	}) {
+		exclude 'META-INF/MANIFEST.MF', 'META-INF/INDEX.LIST', 'META-INF/*.SF',
+				'META-INF/*.DSA', 'META-INF/*.RSA', 'META-INF/*.EC', 'module-info.class'
+	}
+}
+
+jar {
 	manifest {
-		attributes 'Implementation-Title': 'FabricInstaller',
+		attributes 'Enable-Native-Access': 'ALL-UNNAMED',
+				'Implementation-Title': 'FabricInstaller',
 				'Implementation-Version': project.version,
 				'Main-Class': 'net.fabricmc.installer.Main'
 	}
 
-	minimize()
-	archiveClassifier.set(null)
-	exclude('icon.ico')
+	exclude 'icon.ico'
+	bundleRuntime(delegate, configurations.runtimeClasspath)
 }
 
-import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
-tasks.register('serverJar', ShadowJar) {
+tasks.register('serverJar', Jar) {
 	manifest {
 		attributes 'Implementation-Title': 'FabricInstaller',
-			'Implementation-Version': project.version,
-			'Main-Class': 'net.fabricmc.installer.ServerLauncher',
-			'Enable-Native-Access': 'ALL-UNNAMED'
+				'Implementation-Version': project.version,
+				'Main-Class': 'net.fabricmc.installer.ServerLauncher',
+				'Enable-Native-Access': 'ALL-UNNAMED'
 	}
 
-	minimize()
-	exclude('icon.ico')
-	exclude('*.png')
-	exclude('natives/*')
-
 	archiveClassifier = "server"
-	from sourceSets.main.output
-	configurations = [project.configurations.compileClasspath]
+	from sourceSets.serverLauncher.output
+	bundleRuntime(delegate, configurations.serverLauncherRuntimeClasspath)
 }
 assemble.dependsOn serverJar
 
@@ -106,7 +120,7 @@ remoteSign {
 
 	useDummyForTesting = !providers.environmentVariable("SIGNING_SERVER").present
 
-	sign (shadowJar)
+	sign (jar)
 
 	afterEvaluate {
 		sign publishing.publications.maven
@@ -114,9 +128,8 @@ remoteSign {
 }
 
 tasks.register('nativeExe', FileOutput) {
-	dependsOn shadowJar
 	dependsOn downloadBootstrap
-	dependsOn signShadowJar
+	dependsOn signJar
 	output = file("${projectDir}/build/libs/${base.archivesName.get()}-${project.version}.exe")
 	outputs.upToDateWhen { false }
 
@@ -128,18 +141,10 @@ tasks.register('nativeExe', FileOutput) {
 		output.createNewFile()
 		output.setBytes downloadBootstrap.outputFiles.first().readBytes()
 
-		output.append signShadowJar.output.get().getAsFile().readBytes()
+		output.append signJar.output.get().getAsFile().readBytes()
 	}
 }
 build.dependsOn nativeExe
-
-jar {
-	enabled = false
-
-	manifest {
-		attributes('Enable-Native-Access': 'ALL-UNNAMED')
-	}
-}
 
 spotless {
 	java {
@@ -154,9 +159,9 @@ publishing {
 			artifactId base.archivesName.get()
 			version project.version
 
-			artifact (signShadowJar.output) {
+			artifact (signJar.output) {
 				classifier null
-				builtBy shadowJar
+				builtBy signJar
 			}
 
 			artifact (nativeExe.output) {

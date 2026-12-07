@@ -50,7 +50,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.plaf.basic.BasicProgressBarUI;
 
-import net.fabricmc.installer.util.Utils;
+import net.fabricmc.installer.util.Localization;
 
 public final class InstallerFormOverlay extends JPanel {
 	private final CardLayout cards = new CardLayout();
@@ -102,7 +102,7 @@ public final class InstallerFormOverlay extends JPanel {
 
 		JPanel actions = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 0));
 		actions.setOpaque(false);
-		JButton details = new JButton(Utils.BUNDLE.getString("prompt.error.details.show"));
+		JButton details = new JButton(Localization.BUNDLE.getString("prompt.error.details.show"));
 		details.addActionListener(event -> showDetails(details, message, error));
 		actions.add(details);
 		JButton ok = new JButton(UIManager.getString("OptionPane.okButtonText"));
@@ -118,7 +118,7 @@ public final class InstallerFormOverlay extends JPanel {
 
 		addStatus(message, 14);
 
-		JButton done = new JButton(Utils.BUNDLE.getString("progress.done"));
+		JButton done = new JButton(Localization.BUNDLE.getString("progress.done"));
 		InstallerTheme.primaryButton(done);
 		done.addActionListener(event -> showForm());
 		addStatus(done, 0);
@@ -154,7 +154,7 @@ public final class InstallerFormOverlay extends JPanel {
 		Window owner = parent instanceof Window ? (Window) parent : SwingUtilities.getWindowAncestor(parent);
 		JDialog dialog = new JDialog(owner, message, Dialog.ModalityType.DOCUMENT_MODAL);
 		dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
-		JButton close = new JButton(Utils.BUNDLE.getString("window.close"));
+		JButton close = new JButton(Localization.BUNDLE.getString("window.close"));
 		InstallerTheme.primaryButton(close);
 		close.addActionListener(event -> dialog.dispose());
 		JPanel footer = new JPanel(new BorderLayout());

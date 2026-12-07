@@ -27,7 +27,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -67,14 +66,15 @@ public class ServerInstaller {
 	}
 
 	public static void install(Path dir, LoaderVersion loaderVersion, String gameVersion, InstallerProgress progress, Path launchJar) throws IOException {
-		progress.updateProgress(new MessageFormat(Utils.BUNDLE.getString("progress.installing.server")).format(new Object[]{String.format("%s(%s)", loaderVersion.name, gameVersion)}));
+		String version = String.format("%s(%s)", loaderVersion.name, gameVersion);
+		progress.updateProgress("progress.installing.server", "Installing Fabric Loader {0} on the server", version);
 
 		Files.createDirectories(dir);
 
 		Path libsDir = dir.resolve("libraries");
 		Files.createDirectories(libsDir);
 
-		progress.updateProgress(Utils.BUNDLE.getString("progress.download.libraries"));
+		progress.updateProgress("progress.download.libraries", "Downloading required files");
 
 		List<Library> libraries = new ArrayList<>();
 		String mainClassMeta;
@@ -115,7 +115,7 @@ public class ServerInstaller {
 			Path libraryFile = libsDir.resolve(library.getPath());
 
 			if (library.inputPath == null) {
-				progress.updateProgress(new MessageFormat(Utils.BUNDLE.getString("progress.download.library.entry")).format(new Object[]{library.name}));
+				progress.updateProgress("progress.download.library.entry", "Downloading library {0}", library.name);
 				FabricService.downloadSubstitutedMaven(library.getURL(), libraryFile);
 			} else {
 				Files.createDirectories(libraryFile.getParent());
@@ -132,7 +132,7 @@ public class ServerInstaller {
 			}
 		}
 
-		progress.updateProgress(Utils.BUNDLE.getString("progress.generating.launch.jar"));
+		progress.updateProgress("progress.generating.launch.jar", "Generating server launch JAR");
 
 		boolean shadeLibraries = Utils.compareVersions(loaderVersion.name, "0.12.5") <= 0; // FabricServerLauncher in Fabric Loader 0.12.5 and earlier requires shading the libs into the launch jar
 		makeLaunchJar(launchJar, mainClassMeta, mainClassManifest, libraryFiles, shadeLibraries, progress);
@@ -174,7 +174,7 @@ public class ServerInstaller {
 				byte[] buffer = new byte[32768];
 
 				for (Path f : libraryFiles) {
-					progress.updateProgress(new MessageFormat(Utils.BUNDLE.getString("progress.generating.launch.jar.library")).format(new Object[]{f.getFileName().toString()}));
+					progress.updateProgress("progress.generating.launch.jar.library", "Generating server launch JAR: {0}", f.getFileName().toString());
 
 					// read service definitions (merging them), copy other files
 					try (JarInputStream jis = new JarInputStream(Files.newInputStream(f))) {

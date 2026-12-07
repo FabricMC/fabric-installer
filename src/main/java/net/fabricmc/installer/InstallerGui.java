@@ -40,7 +40,7 @@ import net.fabricmc.installer.ui.InstallerSidebar;
 import net.fabricmc.installer.ui.InstallerTheme;
 import net.fabricmc.installer.ui.InstallerWindowChrome;
 import net.fabricmc.installer.util.MetaHandler.GameVersion;
-import net.fabricmc.installer.util.Utils;
+import net.fabricmc.installer.util.Localization;
 
 public class InstallerGui extends JFrame {
 	static final int PAGE_HORIZONTAL_INSET = 28;
@@ -57,7 +57,7 @@ public class InstallerGui extends JFrame {
 
 	public InstallerGui() {
 		setUndecorated(true);
-		setTitle(Utils.BUNDLE.getString("installer.title"));
+		setTitle(Localization.BUNDLE.getString("installer.title"));
 		setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
 		Image iconImage = Toolkit.getDefaultToolkit().getImage(ClassLoader.getSystemClassLoader().getResource("icon.png"));
 		setIconImage(iconImage);
@@ -119,7 +119,7 @@ public class InstallerGui extends JFrame {
 			page.setOpaque(false);
 			page.setBorder(BorderFactory.createEmptyBorder(24, 0, 24, 0));
 
-			JLabel heading = new JLabel(Utils.BUNDLE.getString(tab));
+			JLabel heading = new JLabel(Localization.BUNDLE.getString(tab));
 			heading.setFont(heading.getFont().deriveFont(Font.BOLD, 24f));
 			heading.setBorder(BorderFactory.createEmptyBorder(0, PAGE_HORIZONTAL_INSET, 0, PAGE_HORIZONTAL_INSET));
 			page.add(heading, BorderLayout.NORTH);

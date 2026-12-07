@@ -97,7 +97,7 @@ public final class ServerLauncher {
 		Path serverLaunchJar = dataDir.resolve(String.format("fabric-loader-server-%s-minecraft-%s.jar", loaderVersion.name, gameVersion));
 
 		if (!Files.exists(serverJar)) {
-			InstallerProgress.CONSOLE.updateProgress(Utils.BUNDLE.getString("progress.download.minecraft"));
+			InstallerProgress.CONSOLE.updateProgress("Downloading Minecraft server");
 			MinecraftServerDownloader downloader = new MinecraftServerDownloader(gameVersion);
 			downloader.downloadMinecraftServer(serverJar);
 		}

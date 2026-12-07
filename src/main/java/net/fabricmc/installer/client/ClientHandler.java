@@ -37,7 +37,8 @@ import net.fabricmc.installer.LoaderVersion;
 import net.fabricmc.installer.launcher.MojangLauncherHelperWrapper;
 import net.fabricmc.installer.util.ArgumentParser;
 import net.fabricmc.installer.util.InstallerProgress;
-import net.fabricmc.installer.util.Utils;
+import net.fabricmc.installer.util.Localization;
+import net.fabricmc.installer.util.OperatingSystem;
 
 public class ClientHandler extends Handler {
 	private JCheckBox createProfile;
@@ -66,7 +67,7 @@ public class ClientHandler extends Handler {
 		if (mcPath == null) return;
 
 		boolean shouldCreateProfile = createProfile.isSelected();
-		String message = MessageFormat.format(Utils.BUNDLE.getString("progress.installing"), loaderVersion.name);
+		String message = MessageFormat.format(Localization.BUNDLE.getString("progress.installing"), loaderVersion.name);
 		runInstall(message, () -> {
 			if (!Files.isDirectory(mcPath)) {
 				throw new SetupException("progress.exception.no.launcher.directory");
@@ -105,11 +106,11 @@ public class ClientHandler extends Handler {
 	}
 
 	private ProfileInstaller.LauncherType showLauncherTypeSelection() {
-		Object[] options = { Utils.BUNDLE.getString("prompt.launcher.type.xbox"), Utils.BUNDLE.getString("prompt.launcher.type.win32")};
+		Object[] options = { Localization.BUNDLE.getString("prompt.launcher.type.xbox"), Localization.BUNDLE.getString("prompt.launcher.type.win32")};
 
 		int result = JOptionPane.showOptionDialog(InstallerGui.instance,
-				Utils.BUNDLE.getString("prompt.launcher.type.body"),
-				Utils.BUNDLE.getString("installer.title"),
+				Localization.BUNDLE.getString("prompt.launcher.type.body"),
+				Localization.BUNDLE.getString("installer.title"),
 				JOptionPane.DEFAULT_OPTION,
 				JOptionPane.QUESTION_MESSAGE,
 				null,
@@ -125,7 +126,7 @@ public class ClientHandler extends Handler {
 	}
 
 	private void showLauncherOpenMessage() {
-		int result = JOptionPane.showConfirmDialog(InstallerGui.instance, Utils.BUNDLE.getString("prompt.launcher.open.body"), Utils.BUNDLE.getString("prompt.launcher.open.tile"), JOptionPane.YES_NO_OPTION);
+		int result = JOptionPane.showConfirmDialog(InstallerGui.instance, Localization.BUNDLE.getString("prompt.launcher.open.body"), Localization.BUNDLE.getString("prompt.launcher.open.tile"), JOptionPane.YES_NO_OPTION);
 
 		if (result == JOptionPane.YES_OPTION) {
 			doInstall();
@@ -134,9 +135,37 @@ public class ClientHandler extends Handler {
 		}
 	}
 
+	private static Path findDefaultInstallDir() {
+		Path dir;
+
+		if (OperatingSystem.CURRENT == OperatingSystem.WINDOWS && System.getenv("APPDATA") != null) {
+			dir = Paths.get(System.getenv("APPDATA")).resolve(".minecraft");
+		} else {
+			String home = System.getProperty("user.home", ".");
+			Path homeDir = Paths.get(home);
+
+			if (OperatingSystem.CURRENT == OperatingSystem.MACOS) {
+				dir = homeDir.resolve("Library").resolve("Application Support").resolve("minecraft");
+			} else {
+				dir = homeDir.resolve(".minecraft");
+
+				if (OperatingSystem.CURRENT == OperatingSystem.LINUX && !Files.exists(dir)) {
+					// https://github.com/flathub/com.mojang.Minecraft
+					final Path flatpack = homeDir.resolve(".var").resolve("app").resolve("com.mojang.Minecraft").resolve(".minecraft");
+
+					if (Files.exists(flatpack)) {
+						dir = flatpack;
+					}
+				}
+			}
+		}
+
+		return dir.toAbsolutePath().normalize();
+	}
+
 	@Override
 	public void installCli(ArgumentParser args) throws Exception {
-		Path path = Paths.get(args.getOrDefault("dir", () -> Utils.findDefaultInstallDir().toString()));
+		Path path = Paths.get(args.getOrDefault("dir", () -> findDefaultInstallDir().toString()));
 
 		if (!Files.exists(path)) {
 			throw new FileNotFoundException("Launcher directory not found at " + path);
@@ -181,8 +210,8 @@ public class ClientHandler extends Handler {
 	@Override
 	public void setupPane2(JPanel pane, GridBagConstraints c, InstallerGui installerGui) {
 		addRow(pane, c, null,
-				createProfile = new JCheckBox(Utils.BUNDLE.getString("option.create.profile"), true));
+				createProfile = new JCheckBox(Localization.BUNDLE.getString("option.create.profile"), true));
 
-		installLocation.setText(Utils.findDefaultInstallDir().toString());
+		installLocation.setText(findDefaultInstallDir().toString());
 	}
 }

@@ -24,8 +24,8 @@ import java.util.Locale;
 
 import javax.swing.JFileChooser;
 
+import net.fabricmc.installer.util.Localization;
 import net.fabricmc.installer.util.OperatingSystem;
-import net.fabricmc.installer.util.Utils;
 
 public final class FilePickers {
 	private static final String MAC_DIRECTORY_MODE = "apple.awt.fileDialogForDirectories";
@@ -34,7 +34,7 @@ public final class FilePickers {
 	}
 
 	public static File chooseInstallDirectory(Frame owner, File initialDirectory) {
-		String title = Utils.BUNDLE.getString("prompt.select.location");
+		String title = Localization.BUNDLE.getString("prompt.select.location");
 
 		if (OperatingSystem.CURRENT == OperatingSystem.MACOS) {
 			return showFileDialog(owner, title, initialDirectory, true, null);

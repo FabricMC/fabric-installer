@@ -28,8 +28,8 @@ import net.fabricmc.installer.LoaderVersion;
 import net.fabricmc.installer.util.FabricService;
 import net.fabricmc.installer.util.InstallerProgress;
 import net.fabricmc.installer.util.Library;
+import net.fabricmc.installer.util.Localization;
 import net.fabricmc.installer.util.Reference;
-import net.fabricmc.installer.util.Utils;
 
 public class ClientInstaller {
 	public static String install(Path mcDir, String gameVersion, LoaderVersion loaderVersion, InstallerProgress progress) throws IOException {
@@ -63,11 +63,11 @@ public class ClientInstaller {
 			String url = library.getURL();
 
 			//System.out.println("Downloading "+url+" to "+libraryFile);
-			progress.updateProgress(new MessageFormat(Utils.BUNDLE.getString("progress.download.library.entry")).format(new Object[]{library.name}));
+			progress.updateProgress(new MessageFormat(Localization.BUNDLE.getString("progress.download.library.entry")).format(new Object[]{library.name}));
 			FabricService.downloadSubstitutedMaven(url, libraryFile);
 		}
 
-		progress.updateProgress(Utils.BUNDLE.getString("progress.done"));
+		progress.updateProgress(Localization.BUNDLE.getString("progress.done"));
 
 		return profileName;
 	}

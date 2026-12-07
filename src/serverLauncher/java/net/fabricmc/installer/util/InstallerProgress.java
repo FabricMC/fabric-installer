@@ -16,6 +16,9 @@
 
 package net.fabricmc.installer.util;
 
+import java.text.MessageFormat;
+import java.util.Locale;
+
 public interface InstallerProgress {
 	InstallerProgress CONSOLE = new InstallerProgress() {
 		@Override
@@ -30,6 +33,13 @@ public interface InstallerProgress {
 	};
 
 	void updateProgress(String text);
+
+	/**
+	 * Reports an English message that the full installer can translate using the supplied key.
+	 */
+	default void updateProgress(String translationKey, String englishMessage, Object... arguments) {
+		updateProgress(arguments.length == 0 ? englishMessage : new MessageFormat(englishMessage, Locale.ROOT).format(arguments));
+	}
 
 	void error(Throwable throwable);
 }

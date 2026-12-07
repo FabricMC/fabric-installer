@@ -47,8 +47,8 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.event.MouseInputAdapter;
 
+import net.fabricmc.installer.util.Localization;
 import net.fabricmc.installer.util.OperatingSystem;
-import net.fabricmc.installer.util.Utils;
 
 public final class InstallerWindowChrome extends JPanel {
 	private static final int RESIZE_MARGIN = 5;
@@ -192,7 +192,7 @@ public final class InstallerWindowChrome extends JPanel {
 
 	private static JButton windowButton(WindowIcon icon, String labelKey, Runnable action) {
 		JButton button = new JButton(icon);
-		String label = Utils.BUNDLE.getString(labelKey);
+		String label = Localization.BUNDLE.getString(labelKey);
 		button.getAccessibleContext().setAccessibleName(label);
 		button.setToolTipText(label);
 		button.setPreferredSize(new Dimension(32, 28));

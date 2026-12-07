@@ -34,8 +34,8 @@ import javax.swing.JPanel;
 import javax.swing.event.HyperlinkEvent;
 
 import net.fabricmc.installer.ui.InstallerTheme;
+import net.fabricmc.installer.util.Localization;
 import net.fabricmc.installer.util.Reference;
-import net.fabricmc.installer.util.Utils;
 
 final class ClientInstallSuccessPanel extends JPanel {
 	ClientInstallSuccessPanel(Image iconImage, String loaderVersion, String gameVersion, Path modsDirectory) {
@@ -45,7 +45,7 @@ final class ClientInstallSuccessPanel extends JPanel {
 		Image logo = iconImage.getScaledInstance(48, 48, Image.SCALE_SMOOTH);
 		add(new JLabel(new ImageIcon(logo), JLabel.CENTER), BorderLayout.NORTH);
 
-		JLabel linkError = new JLabel(Utils.BUNDLE.getString("prompt.error.link"), JLabel.CENTER);
+		JLabel linkError = new JLabel(Localization.BUNDLE.getString("prompt.error.link"), JLabel.CENTER);
 		InstallerTheme.setTextColor(linkError, "Label", "Installer.error");
 		linkError.setVisible(false);
 		add(linkError, BorderLayout.SOUTH);
@@ -58,7 +58,7 @@ final class ClientInstallSuccessPanel extends JPanel {
 
 	private static JEditorPane createMessagePane(String loaderVersion, String gameVersion, Path modsDirectory, Consumer<Throwable> onError) {
 		URI modsUri = URI.create(modsDirectory.toUri().toASCIIString());
-		String message = MessageFormat.format(Utils.BUNDLE.getString("prompt.install.successful"), loaderVersion, gameVersion, Reference.FABRIC_API_URL);
+		String message = MessageFormat.format(Localization.BUNDLE.getString("prompt.install.successful"), loaderVersion, gameVersion, Reference.FABRIC_API_URL);
 		// Swing's accessible hyperlink action requires a URL protocol it can resolve.
 		String modsHref = modsUri.toString().replace("&", "&amp;");
 		message = message.replace("href=\"fabric://mods\"", "href=\"" + modsHref + "\"");

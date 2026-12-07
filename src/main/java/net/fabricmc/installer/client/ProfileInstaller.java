@@ -18,9 +18,13 @@ package net.fabricmc.installer.client;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.text.DateFormat;
+import java.text.SimpleDateFormat;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -31,6 +35,8 @@ import net.fabricmc.installer.util.Reference;
 import net.fabricmc.installer.util.Utils;
 
 public class ProfileInstaller {
+	private static final DateFormat ISO_8601 = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ");
+
 	private final Path mcDir;
 
 	public ProfileInstaller(Path mcDir) {
@@ -86,10 +92,29 @@ public class ProfileInstaller {
 		Json jsonObject = Json.object();
 		jsonObject.set("name", name);
 		jsonObject.set("type", "custom");
-		jsonObject.set("created", Utils.ISO_8601.format(new Date()));
-		jsonObject.set("lastUsed", Utils.ISO_8601.format(new Date()));
-		jsonObject.set("icon", Utils.getProfileIcon());
+		jsonObject.set("created", ISO_8601.format(new Date()));
+		jsonObject.set("lastUsed", ISO_8601.format(new Date()));
+		jsonObject.set("icon", getProfileIcon());
 		return jsonObject;
+	}
+
+	private static String getProfileIcon() {
+		try (InputStream is = ProfileInstaller.class.getClassLoader().getResourceAsStream("profile_icon.png")) {
+			byte[] ret = new byte[4096];
+			int offset = 0;
+			int len;
+
+			while ((len = is.read(ret, offset, ret.length - offset)) != -1) {
+				offset += len;
+				if (offset == ret.length) ret = Arrays.copyOf(ret, ret.length * 2);
+			}
+
+			return "data:image/png;base64," + Base64.getEncoder().encodeToString(Arrays.copyOf(ret, offset));
+		} catch (IOException e) {
+			e.printStackTrace();
+		}
+
+		return "TNT"; // Fallback to TNT icon if we cant load Fabric icon.
 	}
 
 	public enum LauncherType {
