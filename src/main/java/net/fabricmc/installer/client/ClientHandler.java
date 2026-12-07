@@ -17,13 +17,10 @@
 package net.fabricmc.installer.client;
 
 import java.awt.GridBagConstraints;
-import java.io.FileNotFoundException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.text.MessageFormat;
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.FutureTask;
 
 import javax.swing.JCheckBox;
@@ -35,10 +32,7 @@ import net.fabricmc.installer.Handler;
 import net.fabricmc.installer.InstallerGui;
 import net.fabricmc.installer.LoaderVersion;
 import net.fabricmc.installer.launcher.MojangLauncherHelperWrapper;
-import net.fabricmc.installer.util.ArgumentParser;
-import net.fabricmc.installer.util.InstallerProgress;
 import net.fabricmc.installer.util.Localization;
-import net.fabricmc.installer.util.OperatingSystem;
 
 public class ClientHandler extends Handler {
 	private JCheckBox createProfile;
@@ -135,83 +129,11 @@ public class ClientHandler extends Handler {
 		}
 	}
 
-	private static Path findDefaultInstallDir() {
-		Path dir;
-
-		if (OperatingSystem.CURRENT == OperatingSystem.WINDOWS && System.getenv("APPDATA") != null) {
-			dir = Paths.get(System.getenv("APPDATA")).resolve(".minecraft");
-		} else {
-			String home = System.getProperty("user.home", ".");
-			Path homeDir = Paths.get(home);
-
-			if (OperatingSystem.CURRENT == OperatingSystem.MACOS) {
-				dir = homeDir.resolve("Library").resolve("Application Support").resolve("minecraft");
-			} else {
-				dir = homeDir.resolve(".minecraft");
-
-				if (OperatingSystem.CURRENT == OperatingSystem.LINUX && !Files.exists(dir)) {
-					// https://github.com/flathub/com.mojang.Minecraft
-					final Path flatpack = homeDir.resolve(".var").resolve("app").resolve("com.mojang.Minecraft").resolve(".minecraft");
-
-					if (Files.exists(flatpack)) {
-						dir = flatpack;
-					}
-				}
-			}
-		}
-
-		return dir.toAbsolutePath().normalize();
-	}
-
-	@Override
-	public void installCli(ArgumentParser args) throws Exception {
-		Path path = Paths.get(args.getOrDefault("dir", () -> findDefaultInstallDir().toString()));
-
-		if (!Files.exists(path)) {
-			throw new FileNotFoundException("Launcher directory not found at " + path);
-		}
-
-		String gameVersion = getGameVersion(args);
-		LoaderVersion loaderVersion = new LoaderVersion(getLoaderVersion(args));
-
-		String profileName = ClientInstaller.install(path, gameVersion, loaderVersion, InstallerProgress.CONSOLE);
-
-		if (args.has("noprofile")) {
-			return;
-		}
-
-		ProfileInstaller profileInstaller = new ProfileInstaller(path);
-		List<ProfileInstaller.LauncherType> types = profileInstaller.getInstalledLauncherTypes();
-		ProfileInstaller.LauncherType launcherType = null;
-
-		if (args.has("launcher")) {
-			launcherType = ProfileInstaller.LauncherType.valueOf(args.get("launcher").toUpperCase(Locale.ROOT));
-		}
-
-		if (launcherType == null) {
-			if (types.size() == 0) {
-				throw new FileNotFoundException("Could not find a valid launcher profile .json");
-			} else if (types.size() == 1) {
-				// Only 1 launcher type found, install to that.
-				launcherType = types.get(0);
-			} else {
-				throw new FileNotFoundException("Multiple launcher installations were found, please specify the target launcher using -launcher");
-			}
-		}
-
-		profileInstaller.setupProfile(profileName, gameVersion, launcherType);
-	}
-
-	@Override
-	public String cliHelp() {
-		return "-dir <install dir> -mcversion <minecraft version, default latest> -loader <loader version, default latest> -launcher [win32, microsoft_store]";
-	}
-
 	@Override
 	public void setupPane2(JPanel pane, GridBagConstraints c, InstallerGui installerGui) {
 		addRow(pane, c, null,
 				createProfile = new JCheckBox(Localization.BUNDLE.getString("option.create.profile"), true));
 
-		installLocation.setText(findDefaultInstallDir().toString());
+		installLocation.setText(ProfileInstaller.findDefaultInstallDir().toString());
 	}
 }

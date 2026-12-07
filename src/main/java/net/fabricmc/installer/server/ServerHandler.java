@@ -19,11 +19,9 @@ package net.fabricmc.installer.server;
 import java.awt.Cursor;
 import java.awt.Desktop;
 import java.awt.GridBagConstraints;
-import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.text.MessageFormat;
@@ -35,8 +33,6 @@ import net.fabricmc.installer.Handler;
 import net.fabricmc.installer.InstallerGui;
 import net.fabricmc.installer.LoaderVersion;
 import net.fabricmc.installer.ui.InstallerTheme;
-import net.fabricmc.installer.util.ArgumentParser;
-import net.fabricmc.installer.util.InstallerProgress;
 import net.fabricmc.installer.util.Localization;
 import net.fabricmc.installer.util.Reference;
 
@@ -62,34 +58,6 @@ public class ServerHandler extends Handler {
 			ServerInstaller.install(directory, loaderVersion, gameVersion, Localization.localizeProgress(this));
 			return this;
 		}, ServerPostInstallDialog::show);
-	}
-
-	@Override
-	public void installCli(ArgumentParser args) throws Exception {
-		Path dir = Paths.get(args.getOrDefault("dir", () -> ".")).toAbsolutePath().normalize();
-
-		if (!Files.isDirectory(dir)) {
-			throw new FileNotFoundException("Server directory not found at " + dir + " or not a directory");
-		}
-
-		LoaderVersion loaderVersion = new LoaderVersion(getLoaderVersion(args));
-		String gameVersion = getGameVersion(args);
-		ServerInstaller.install(dir, loaderVersion, gameVersion, Localization.localizeProgress(InstallerProgress.CONSOLE));
-
-		if (args.has("downloadMinecraft")) {
-			InstallerProgress.CONSOLE.updateProgress(Localization.BUNDLE.getString("progress.download.minecraft"));
-			Path serverJar = dir.resolve("server.jar");
-			MinecraftServerDownloader downloader = new MinecraftServerDownloader(gameVersion);
-			downloader.downloadMinecraftServer(serverJar);
-			InstallerProgress.CONSOLE.updateProgress(Localization.BUNDLE.getString("progress.done"));
-		}
-
-		InstallerProgress.CONSOLE.updateProgress(new MessageFormat(Localization.BUNDLE.getString("progress.done.start.server")).format(new Object[]{ServerInstaller.DEFAULT_LAUNCH_JAR_NAME}));
-	}
-
-	@Override
-	public String cliHelp() {
-		return "-dir <install dir, default current dir> -mcversion <minecraft version, default latest> -loader <loader version, default latest> -downloadMinecraft";
 	}
 
 	@Override

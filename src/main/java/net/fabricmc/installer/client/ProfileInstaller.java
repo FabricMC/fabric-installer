@@ -21,6 +21,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.Arrays;
@@ -31,6 +32,7 @@ import java.util.stream.Collectors;
 
 import mjson.Json;
 
+import net.fabricmc.installer.util.OperatingSystem;
 import net.fabricmc.installer.util.Reference;
 import net.fabricmc.installer.util.Utils;
 
@@ -41,6 +43,37 @@ public class ProfileInstaller {
 
 	public ProfileInstaller(Path mcDir) {
 		this.mcDir = mcDir;
+	}
+
+	/**
+	 * Returns the default Minecraft directory for the current platform.
+	 */
+	public static Path findDefaultInstallDir() {
+		Path dir;
+
+		if (OperatingSystem.CURRENT == OperatingSystem.WINDOWS && System.getenv("APPDATA") != null) {
+			dir = Paths.get(System.getenv("APPDATA")).resolve(".minecraft");
+		} else {
+			String home = System.getProperty("user.home", ".");
+			Path homeDir = Paths.get(home);
+
+			if (OperatingSystem.CURRENT == OperatingSystem.MACOS) {
+				dir = homeDir.resolve("Library").resolve("Application Support").resolve("minecraft");
+			} else {
+				dir = homeDir.resolve(".minecraft");
+
+				if (OperatingSystem.CURRENT == OperatingSystem.LINUX && !Files.exists(dir)) {
+					// https://github.com/flathub/com.mojang.Minecraft
+					final Path flatpack = homeDir.resolve(".var").resolve("app").resolve("com.mojang.Minecraft").resolve(".minecraft");
+
+					if (Files.exists(flatpack)) {
+						dir = flatpack;
+					}
+				}
+			}
+		}
+
+		return dir.toAbsolutePath().normalize();
 	}
 
 	public List<LauncherType> getInstalledLauncherTypes() {

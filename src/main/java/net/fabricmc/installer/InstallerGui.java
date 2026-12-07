@@ -24,6 +24,7 @@ import java.awt.Image;
 import java.awt.Toolkit;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.Executor;
@@ -36,11 +37,13 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 
+import net.fabricmc.installer.client.ClientHandler;
+import net.fabricmc.installer.server.ServerHandler;
 import net.fabricmc.installer.ui.InstallerSidebar;
 import net.fabricmc.installer.ui.InstallerTheme;
 import net.fabricmc.installer.ui.InstallerWindowChrome;
-import net.fabricmc.installer.util.MetaHandler.GameVersion;
 import net.fabricmc.installer.util.Localization;
+import net.fabricmc.installer.util.VersionCatalog;
 
 public class InstallerGui extends JFrame {
 	static final int PAGE_HORIZONTAL_INSET = 28;
@@ -53,6 +56,7 @@ public class InstallerGui extends JFrame {
 
 	public static InstallerGui instance;
 
+	private final List<Handler> handlers = Arrays.asList(new ClientHandler(), new ServerHandler());
 	private final InstallerWindowChrome chrome;
 
 	public InstallerGui() {
@@ -81,23 +85,25 @@ public class InstallerGui extends JFrame {
 
 	private void loadMetadata() {
 		BACKGROUND_EXECUTOR.execute(() -> {
-			try {
-				Main.loadMetadata();
+			VersionCatalog versions;
 
-				if (Main.GAME_VERSION_META.getVersions().stream().noneMatch(GameVersion::isStable)) {
+			try {
+				versions = VersionCatalog.load();
+
+				if (versions.getGameVersions().getVersions(false).isEmpty()) {
 					throw new IllegalStateException("No stable Minecraft versions in metadata");
 				}
 			} catch (RuntimeException exception) {
 				exception.printStackTrace();
 				SwingUtilities.invokeLater(() -> {
-					Main.HANDLERS.forEach(handler -> handler.showMetadataError(exception));
+					handlers.forEach(handler -> handler.showMetadataError(exception));
 					updateSize();
 				});
 				return;
 			}
 
 			SwingUtilities.invokeLater(() -> {
-				Main.HANDLERS.forEach(Handler::showVersions);
+				handlers.forEach(handler -> handler.showVersions(versions));
 				updateSize();
 			});
 		});
@@ -113,7 +119,7 @@ public class InstallerGui extends JFrame {
 		JPanel pages = new JPanel(layout);
 		List<String> tabs = new ArrayList<>();
 
-		for (Handler handler : Main.HANDLERS) {
+		for (Handler handler : handlers) {
 			String tab = "tab." + handler.name().toLowerCase(Locale.ROOT);
 			JPanel page = new JPanel(new BorderLayout(0, 14));
 			page.setOpaque(false);

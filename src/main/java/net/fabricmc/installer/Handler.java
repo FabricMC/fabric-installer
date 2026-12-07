@@ -48,11 +48,10 @@ import javax.swing.border.EmptyBorder;
 import net.fabricmc.installer.ui.FilePickers;
 import net.fabricmc.installer.ui.InstallerFormOverlay;
 import net.fabricmc.installer.ui.InstallerTheme;
-import net.fabricmc.installer.util.ArgumentParser;
 import net.fabricmc.installer.util.InstallerProgress;
-import net.fabricmc.installer.util.MetaHandler;
-import net.fabricmc.installer.util.MetaHandler.GameVersion;
 import net.fabricmc.installer.util.Localization;
+import net.fabricmc.installer.util.VersionCatalog;
+import net.fabricmc.installer.util.VersionCatalog.VersionList;
 
 public abstract class Handler implements InstallerProgress {
 	private static final String SELECT_CUSTOM_ITEM = "(select custom)";
@@ -68,14 +67,11 @@ public abstract class Handler implements InstallerProgress {
 	public JCheckBox snapshotCheckBox;
 
 	private InstallerFormOverlay operationPanel;
+	private VersionList gameVersions;
 
 	public abstract String name();
 
 	public abstract void install();
-
-	public abstract void installCli(ArgumentParser args) throws Exception;
-
-	public abstract String cliHelp();
 
 	//this isnt great, but works
 	public void setupPane1(JPanel pane, GridBagConstraints c, InstallerGui installerGui) { }
@@ -146,22 +142,22 @@ public abstract class Handler implements InstallerProgress {
 		return operationPanel;
 	}
 
-	void showVersions() {
+	void showVersions(VersionCatalog versions) {
+		gameVersions = versions.getGameVersions();
 		updateGameVersions();
-		List<GameVersion> versions = Main.LOADER_META.getVersions();
-		int stableIndex = 0;
+		VersionList loaderVersions = versions.getLoaderVersions();
+		List<String> loaderOptions = loaderVersions.getVersions(true);
 
-		for (int i = 0; i < versions.size(); i++) {
-			GameVersion version = versions.get(i);
-			loaderVersionComboBox.addItem(version.getVersion());
-
-			if (version.isStable()) {
-				stableIndex = i;
-			}
+		for (String version : loaderOptions) {
+			loaderVersionComboBox.addItem(version);
 		}
 
 		loaderVersionComboBox.addItem(SELECT_CUSTOM_ITEM);
-		loaderVersionComboBox.setSelectedIndex(stableIndex);
+
+		if (!loaderOptions.isEmpty()) {
+			loaderVersionComboBox.setSelectedItem(loaderVersions.getLatestVersion(false));
+		}
+
 		gameVersionComboBox.setEnabled(true);
 		snapshotCheckBox.setEnabled(true);
 		loaderVersionComboBox.setEnabled(true);
@@ -177,12 +173,8 @@ public abstract class Handler implements InstallerProgress {
 	private void updateGameVersions() {
 		gameVersionComboBox.removeAllItems();
 
-		for (GameVersion version : Main.GAME_VERSION_META.getVersions()) {
-			if (!snapshotCheckBox.isSelected() && !version.isStable()) {
-				continue;
-			}
-
-			gameVersionComboBox.addItem(version.getVersion());
+		for (String version : gameVersions.getVersions(snapshotCheckBox.isSelected())) {
+			gameVersionComboBox.addItem(version);
 		}
 
 		gameVersionComboBox.setSelectedIndex(0);
@@ -310,20 +302,5 @@ public abstract class Handler implements InstallerProgress {
 
 	protected static Component createSpacer() {
 		return Box.createRigidArea(new Dimension(8, 0));
-	}
-
-	protected String getGameVersion(ArgumentParser args) {
-		return getVersion(args.get("mcversion"), args.has("snapshot"), Main.GAME_VERSION_META);
-	}
-
-	protected String getLoaderVersion(ArgumentParser args) {
-		return getVersion(args.get("loader"), false, Main.LOADER_META);
-	}
-
-	private static String getVersion(String name, boolean snapshot, MetaHandler meta) {
-		GameVersion ret = meta.parseVersion(name, snapshot);
-		if (ret == null) throw new IllegalArgumentException(String.format("unknown %s version: %s", meta.getName(), name));
-
-		return ret.getVersion();
 	}
 }
