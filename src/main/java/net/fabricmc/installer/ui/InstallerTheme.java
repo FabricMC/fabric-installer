@@ -112,6 +112,8 @@ public final class InstallerTheme {
 				"textForeground", foreground,
 				"Panel.background", background,
 				"Label.foreground", foreground,
+				"TextArea.foreground", foreground,
+				"TextArea.background", field,
 				"List.background", field,
 				"List[Selected].textBackground", selection,
 				"List[Selected].textForeground", selectedText,
@@ -140,6 +142,10 @@ public final class InstallerTheme {
 		replacePainters(defaults, "ToggleButton[", "backgroundPainter", InstallerTheme::paintButton);
 		replacePainters(defaults, "TextField[", "backgroundPainter", InstallerTheme::paintField);
 		replacePainters(defaults, "TextField[", "borderPainter", EMPTY_PAINTER);
+		replacePainters(defaults, "TextArea[", "backgroundPainter", (graphics, component, width, height) -> {
+			graphics.setColor(field);
+			graphics.fillRect(0, 0, width, height);
+		});
 		replacePainters(defaults, "ComboBox[", "backgroundPainter", InstallerTheme::paintField);
 		replacePainters(defaults, "ComboBox:\"ComboBox.arrowButton\"[", "foregroundPainter", InstallerTheme::paintArrow);
 		replacePainters(defaults, "CheckBox[", "iconPainter", InstallerTheme::paintCheckBox);

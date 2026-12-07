@@ -25,23 +25,27 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.io.File;
 import java.io.IOException;
-import java.io.PrintWriter;
-import java.io.StringWriter;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.function.Consumer;
 
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
-import javax.swing.JEditorPane;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JSeparator;
 import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 
 import net.fabricmc.installer.ui.FilePickers;
+import net.fabricmc.installer.ui.InstallerFormOverlay;
 import net.fabricmc.installer.ui.InstallerTheme;
 import net.fabricmc.installer.util.ArgumentParser;
 import net.fabricmc.installer.util.InstallerProgress;
@@ -62,7 +66,7 @@ public abstract class Handler implements InstallerProgress {
 
 	public JCheckBox snapshotCheckBox;
 
-	private JPanel pane;
+	private InstallerFormOverlay operationPanel;
 
 	public abstract String name();
 
@@ -78,7 +82,9 @@ public abstract class Handler implements InstallerProgress {
 	public void setupPane2(JPanel pane, GridBagConstraints c, InstallerGui installerGui) { }
 
 	public JPanel makePanel(InstallerGui installerGui) {
-		pane = new JPanel(new BorderLayout(0, 16));
+		JPanel pane = new JPanel(new BorderLayout(0, 16));
+		// Put the gutters inside the form card so the blurred image can extend into them.
+		pane.setBorder(new EmptyBorder(0, InstallerGui.PAGE_HORIZONTAL_INSET, 0, InstallerGui.PAGE_HORIZONTAL_INSET));
 		JPanel form = new JPanel(new GridBagLayout());
 		pane.add(form, BorderLayout.NORTH);
 
@@ -93,18 +99,16 @@ public abstract class Handler implements InstallerProgress {
 				gameVersionComboBox = new JComboBox<>(),
 				createSpacer(),
 				snapshotCheckBox = new JCheckBox(Utils.BUNDLE.getString("option.show.snapshots")));
-		snapshotCheckBox.setSelected(false);
+		gameVersionComboBox.setEnabled(false);
+		snapshotCheckBox.setEnabled(false);
 		snapshotCheckBox.addActionListener(e -> {
-			if (Main.GAME_VERSION_META.isComplete()) {
-				updateGameVersions();
-				installerGui.updateSize();
-			}
+			updateGameVersions();
+			installerGui.updateSize();
 		});
-
-		Main.GAME_VERSION_META.onComplete(versions -> updateGameVersions());
 
 		addRow(form, c, "prompt.loader.version",
 				loaderVersionComboBox = new JComboBox<>());
+		loaderVersionComboBox.setEnabled(false);
 
 		addRow(form, c, "prompt.select.location",
 				installLocation = new JTextField(20),
@@ -121,8 +125,9 @@ public abstract class Handler implements InstallerProgress {
 
 		setupPane2(form, c, installerGui);
 
-		statusLabel = new JLabel(Utils.BUNDLE.getString("prompt.loading.versions"));
+		statusLabel = new JLabel();
 		buttonInstall = new JButton(Utils.BUNDLE.getString("prompt.install"));
+		buttonInstall.setEnabled(false);
 		InstallerTheme.primaryButton(buttonInstall);
 		buttonInstall.addActionListener(e -> {
 			buttonInstall.setEnabled(false);
@@ -135,36 +140,43 @@ public abstract class Handler implements InstallerProgress {
 		footer.add(buttonInstall, BorderLayout.EAST);
 		pane.add(footer, BorderLayout.SOUTH);
 
-		Main.LOADER_META.onComplete(versions -> {
-			int stableIndex = -1;
+		operationPanel = new InstallerFormOverlay(pane);
+		operationPanel.showProgress(Utils.BUNDLE.getString("prompt.loading.versions"));
+		return operationPanel;
+	}
 
-			for (int i = 0; i < versions.size(); i++) {
-				MetaHandler.GameVersion version = versions.get(i);
-				loaderVersionComboBox.addItem(version.getVersion());
+	void showVersions() {
+		updateGameVersions();
+		List<GameVersion> versions = Main.LOADER_META.getVersions();
+		int stableIndex = 0;
 
-				if (version.isStable()) {
-					stableIndex = i;
-				}
+		for (int i = 0; i < versions.size(); i++) {
+			GameVersion version = versions.get(i);
+			loaderVersionComboBox.addItem(version.getVersion());
+
+			if (version.isStable()) {
+				stableIndex = i;
 			}
+		}
 
-			loaderVersionComboBox.addItem(SELECT_CUSTOM_ITEM);
+		loaderVersionComboBox.addItem(SELECT_CUSTOM_ITEM);
+		loaderVersionComboBox.setSelectedIndex(stableIndex);
+		gameVersionComboBox.setEnabled(true);
+		snapshotCheckBox.setEnabled(true);
+		loaderVersionComboBox.setEnabled(true);
+		buttonInstall.setEnabled(true);
+		statusLabel.setText(Utils.BUNDLE.getString("prompt.ready.install"));
+		operationPanel.showForm();
+	}
 
-			//If no stable versions are found, default to the latest version
-			if (stableIndex == -1) {
-				stableIndex = 0;
-			}
-
-			loaderVersionComboBox.setSelectedIndex(stableIndex);
-			statusLabel.setText(Utils.BUNDLE.getString("prompt.ready.install"));
-		});
-
-		return pane;
+	void showMetadataError(Throwable throwable) {
+		operationPanel.showError(Utils.BUNDLE.getString("prompt.error.versions"), throwable);
 	}
 
 	private void updateGameVersions() {
 		gameVersionComboBox.removeAllItems();
 
-		for (MetaHandler.GameVersion version : Main.GAME_VERSION_META.getVersions()) {
+		for (GameVersion version : Main.GAME_VERSION_META.getVersions()) {
 			if (!snapshotCheckBox.isSelected() && !version.isStable()) {
 				continue;
 			}
@@ -188,40 +200,74 @@ public abstract class Handler implements InstallerProgress {
 			if (file != null) {
 				return new LoaderVersion(file.toPath());
 			}
-		} catch (IOException e) {
-			error(e);
+		} catch (IOException | RuntimeException e) {
+			showSetupError("prompt.error.loader", e);
 		}
 
 		buttonInstall.setEnabled(true);
 		return null;
 	}
 
+	protected Path getInstallPath() {
+		try {
+			return Paths.get(installLocation.getText());
+		} catch (InvalidPathException e) {
+			showSetupError("prompt.error.location", e);
+			buttonInstall.setEnabled(true);
+			return null;
+		}
+	}
+
+	protected void showSetupError(String messageKey, Throwable error) {
+		error.printStackTrace();
+		operationPanel.showError(Utils.BUNDLE.getString(messageKey), error);
+	}
+
+	protected <T> void runInstall(String message, Callable<T> install, Consumer<T> onSuccess) {
+		operationPanel.showProgress(message);
+		InstallerGui.BACKGROUND_EXECUTOR.execute(() -> {
+			T result;
+
+			try {
+				result = install.call();
+			} catch (Exception e) {
+				error(e);
+				return;
+			}
+
+			SwingUtilities.invokeLater(() -> {
+				String status = result == null ? "prompt.ready.install" : "progress.done";
+				statusLabel.setText(Utils.BUNDLE.getString(status));
+				buttonInstall.setEnabled(true);
+				operationPanel.showForm();
+
+				if (result != null) {
+					onSuccess.accept(result);
+				}
+			});
+		});
+	}
+
 	@Override
 	public void updateProgress(String text) {
-		statusLabel.setText(text);
-		InstallerTheme.setTextColor(statusLabel, "Label", null);
+		SwingUtilities.invokeLater(() -> operationPanel.updateProgress(text));
 	}
 
 	@Override
 	public void error(Throwable throwable) {
-		StringWriter sw = new StringWriter(800);
+		throwable.printStackTrace();
+		String message = throwable instanceof SetupException ? throwable.getMessage() : Utils.BUNDLE.getString("prompt.error.install");
+		SwingUtilities.invokeLater(() -> {
+			statusLabel.setText(Utils.BUNDLE.getString("prompt.ready.install"));
+			buttonInstall.setEnabled(true);
+			operationPanel.showError(message, throwable);
+		});
+	}
 
-		try (PrintWriter pw = new PrintWriter(sw)) {
-			throwable.printStackTrace(pw);
+	protected static final class SetupException extends Exception {
+		public SetupException(String messageKey) {
+			super(Utils.BUNDLE.getString(messageKey));
 		}
-
-		String st = sw.toString().trim();
-		System.err.println(st);
-
-		JEditorPane textPane = InstallerTheme.messagePane(st.replace(System.lineSeparator(), "<br>").replace("\t", "&ensp;"));
-
-		statusLabel.setText(throwable.getLocalizedMessage());
-		InstallerTheme.setTextColor(statusLabel, "Label", "Installer.error");
-
-		JOptionPane.showMessageDialog(pane,
-				textPane,
-				Utils.BUNDLE.getString("prompt.exception.occurrence"),
-				JOptionPane.ERROR_MESSAGE);
 	}
 
 	protected void addRow(Container parent, GridBagConstraints c, String label, Component... components) {

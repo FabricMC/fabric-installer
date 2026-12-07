@@ -45,18 +45,25 @@ import net.fabricmc.installer.ui.InstallerTheme;
 import net.fabricmc.installer.util.Reference;
 import net.fabricmc.installer.util.Utils;
 
-@SuppressWarnings("serial")
 final class ClientInstallSuccessDialog extends JDialog {
-	ClientInstallSuccessDialog(InstallerGui owner, String loaderVersion, String gameVersion, Path modsDirectory, Consumer<Throwable> onError) {
+	ClientInstallSuccessDialog(InstallerGui owner, String loaderVersion, String gameVersion, Path modsDirectory) {
 		super(owner, Utils.BUNDLE.getString("prompt.install.successful.title"), true);
 		setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 		setResizable(false);
 
-		JPanel body = new JPanel(new BorderLayout(16, 0));
+		JPanel body = new JPanel(new BorderLayout(16, 8));
 		Image iconImage = owner.getIconImage().getScaledInstance(40, 40, Image.SCALE_SMOOTH);
 		body.add(new JLabel(new ImageIcon(iconImage)), BorderLayout.LINE_START);
 
-		JEditorPane pane = createMessagePane(loaderVersion, gameVersion, modsDirectory, onError);
+		JLabel linkError = new JLabel(Utils.BUNDLE.getString("prompt.error.link"));
+		InstallerTheme.setTextColor(linkError, "Label", "Installer.error");
+		linkError.setVisible(false);
+		body.add(linkError, BorderLayout.SOUTH);
+		JEditorPane pane = createMessagePane(loaderVersion, gameVersion, modsDirectory, exception -> {
+			exception.printStackTrace();
+			linkError.setVisible(true);
+			pack();
+		});
 		body.add(pane, BorderLayout.CENTER);
 
 		JButton done = new JButton(Utils.BUNDLE.getString("progress.done"));

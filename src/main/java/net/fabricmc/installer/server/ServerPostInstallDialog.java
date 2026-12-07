@@ -55,17 +55,16 @@ import javax.swing.UIManager;
 import mjson.Json;
 
 import net.fabricmc.installer.InstallerGui;
+import net.fabricmc.installer.ui.InstallerFormOverlay;
 import net.fabricmc.installer.util.LauncherMeta;
 import net.fabricmc.installer.util.Utils;
 
-@SuppressWarnings("serial")
 public class ServerPostInstallDialog extends JDialog {
 	private static final String launchCommand = "java -Xmx2G -jar fabric-server-launch.jar nogui";
 	private static final int MB = 1000000;
 
 	private final JPanel panel = new JPanel();
 
-	private final ServerHandler serverHandler;
 	private final String minecraftVersion;
 	private final Path installDir;
 	private final Path minecraftJar;
@@ -77,7 +76,6 @@ public class ServerPostInstallDialog extends JDialog {
 
 	private ServerPostInstallDialog(ServerHandler handler) throws HeadlessException {
 		super(InstallerGui.instance, true);
-		this.serverHandler = handler;
 		this.minecraftVersion = (String) handler.gameVersionComboBox.getSelectedItem();
 		this.installDir = Paths.get(handler.installLocation.getText());
 		this.minecraftJar = installDir.resolve("server.jar");
@@ -178,7 +176,7 @@ public class ServerPostInstallDialog extends JDialog {
 			Files.deleteIfExists(minecraftJarTmp);
 		} catch (IOException e) {
 			showDownloadError(e);
-			serverHandler.error(e);
+			showError(e);
 			return;
 		}
 
@@ -213,7 +211,7 @@ public class ServerPostInstallDialog extends JDialog {
 				downloadButton.setEnabled(true);
 			} catch (IOException e) {
 				showDownloadError(e);
-				serverHandler.error(e);
+				showError(e);
 			}
 		}).start();
 	}
@@ -234,7 +232,7 @@ public class ServerPostInstallDialog extends JDialog {
 				Utils.writeToFile(path, s);
 				path.toFile().setExecutable(true, false);
 			} catch (IOException e) {
-				serverHandler.error(e);
+				showError(e);
 			}
 		});
 	}
@@ -247,6 +245,17 @@ public class ServerPostInstallDialog extends JDialog {
 	private void showDownloadError(IOException error) {
 		serverJarLabel.setForeground(UIManager.getColor("Installer.error"));
 		serverJarLabel.setText(error.getMessage());
+	}
+
+	private void showError(IOException error) {
+		error.printStackTrace();
+		Runnable showDetails = () -> InstallerFormOverlay.showDetails(this, Utils.BUNDLE.getString("prompt.exception.occurrence"), error);
+
+		if (SwingUtilities.isEventDispatchThread()) {
+			showDetails.run();
+		} else {
+			SwingUtilities.invokeLater(showDetails);
+		}
 	}
 
 	private void addRow(Container parent, Consumer<JPanel> consumer) {

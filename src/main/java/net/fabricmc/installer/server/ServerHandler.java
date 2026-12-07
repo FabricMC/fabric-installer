@@ -49,19 +49,19 @@ public class ServerHandler extends Handler {
 	@Override
 	public void install() {
 		String gameVersion = (String) gameVersionComboBox.getSelectedItem();
+		Path installPath = getInstallPath();
+		if (installPath == null) return;
+
 		LoaderVersion loaderVersion = queryLoaderVersion();
 		if (loaderVersion == null) return;
 
-		new Thread(() -> {
-			try {
-				ServerInstaller.install(Paths.get(installLocation.getText()).toAbsolutePath(), loaderVersion, gameVersion, this);
-				ServerPostInstallDialog.show(this);
-			} catch (Exception e) {
-				error(e);
-			}
-
-			buttonInstall.setEnabled(true);
-		}).start();
+		Path directory = installPath.toAbsolutePath();
+		String version = String.format("%s(%s)", loaderVersion.name, gameVersion);
+		String message = MessageFormat.format(Utils.BUNDLE.getString("progress.installing.server"), version);
+		runInstall(message, () -> {
+			ServerInstaller.install(directory, loaderVersion, gameVersion, this);
+			return this;
+		}, ServerPostInstallDialog::show);
 	}
 
 	@Override
@@ -105,7 +105,7 @@ public class ServerHandler extends Handler {
 			try {
 				Desktop.getDesktop().browse(new URI(Reference.SERVER_LAUNCHER_URL));
 			} catch (IOException | URISyntaxException ex) {
-				ex.printStackTrace();
+				showSetupError("prompt.error.link", ex);
 			}
 		});
 

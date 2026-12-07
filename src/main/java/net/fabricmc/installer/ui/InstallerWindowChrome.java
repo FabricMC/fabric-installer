@@ -49,7 +49,6 @@ import javax.swing.event.MouseInputAdapter;
 
 import net.fabricmc.installer.util.Utils;
 
-@SuppressWarnings("serial")
 public final class InstallerWindowChrome extends JPanel {
 	private static final int RESIZE_MARGIN = 5;
 	private static final int CONTROL_INSET = 13;
