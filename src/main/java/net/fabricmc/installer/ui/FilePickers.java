@@ -53,7 +53,17 @@ public final class FilePickers {
 				(directory, name) -> name.toLowerCase(Locale.ROOT).endsWith(".jar"));
 	}
 
+	public static File[] chooseModJars(Frame owner) {
+		return showFileDialog(owner, Localization.BUNDLE.getString("mods.add"), new File(System.getProperty("user.home", ".")),
+				false, true, (directory, name) -> name.endsWith(".jar"));
+	}
+
 	private static File showFileDialog(Frame owner, String title, File initialDirectory, boolean directories, FilenameFilter filter) {
+		File[] selection = showFileDialog(owner, title, initialDirectory, directories, false, filter);
+		return selection.length == 0 ? null : selection[0];
+	}
+
+	private static File[] showFileDialog(Frame owner, String title, File initialDirectory, boolean directories, boolean multiple, FilenameFilter filter) {
 		FileDialog dialog = new FileDialog(owner, title, FileDialog.LOAD);
 		File directory = initialDirectory.getAbsoluteFile();
 
@@ -66,14 +76,14 @@ public final class FilePickers {
 		}
 
 		dialog.setFilenameFilter(filter);
+		dialog.setMultipleMode(multiple);
 
 		boolean mac = OperatingSystem.CURRENT == OperatingSystem.MACOS;
 		String previousMode = mac ? System.setProperty(MAC_DIRECTORY_MODE, Boolean.toString(directories)) : null;
 
 		try {
 			dialog.setVisible(true);
-			File[] selection = dialog.getFiles();
-			return selection.length == 0 ? null : selection[0];
+			return dialog.getFiles();
 		} finally {
 			if (mac) {
 				if (previousMode == null) {

@@ -29,6 +29,7 @@ import java.awt.Graphics2D;
 import java.awt.GridBagLayout;
 import java.awt.RenderingHints;
 import java.awt.Window;
+import java.awt.event.ActionListener;
 import java.awt.geom.Arc2D;
 import java.awt.geom.Ellipse2D;
 import java.io.PrintWriter;
@@ -94,10 +95,7 @@ public final class InstallerFormOverlay extends JPanel {
 	public void showError(String message, Throwable error) {
 		status.removeAll();
 
-		JLabel icon = new JLabel("!");
-		icon.setFont(icon.getFont().deriveFont(Font.BOLD, 30f));
-		InstallerTheme.setTextColor(icon, "Label", "Installer.error");
-		addStatus(icon, 6);
+		addErrorIcon();
 		addStatus(new JLabel(message), 12);
 
 		JPanel actions = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 0));
@@ -111,6 +109,46 @@ public final class InstallerFormOverlay extends JPanel {
 		actions.add(ok);
 		addStatus(actions, 0);
 		showStatus();
+	}
+
+	public void showConfirmation(String message, String confirmLabel, Runnable onConfirm) {
+		status.removeAll();
+
+		addErrorIcon();
+		JTextArea prompt = new JTextArea(message, 0, 36);
+		prompt.setEditable(false);
+		prompt.setOpaque(false);
+		prompt.setLineWrap(true);
+		prompt.setWrapStyleWord(true);
+		prompt.setCaretPosition(0);
+		prompt.setSize(prompt.getPreferredSize().width, Short.MAX_VALUE);
+		JScrollPane promptScroll = new JScrollPane(prompt, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+		promptScroll.setBorder(null);
+		promptScroll.setOpaque(false);
+		promptScroll.getViewport().setOpaque(false);
+		Dimension size = promptScroll.getPreferredSize();
+		promptScroll.setPreferredSize(new Dimension(size.width, Math.min(120, size.height)));
+		addStatus(promptScroll, 12);
+
+		JPanel actions = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 0));
+		actions.setOpaque(false);
+		JButton cancel = new JButton(UIManager.getString("OptionPane.cancelButtonText"));
+		ActionListener cancelConfirmation = event -> showForm();
+		cancel.addActionListener(cancelConfirmation);
+		JButton confirm = new JButton(confirmLabel);
+		InstallerTheme.primaryButton(confirm);
+		confirm.addActionListener(event -> {
+			showForm();
+			onConfirm.run();
+		});
+		actions.add(cancel);
+		actions.add(confirm);
+		KeyStroke escape = KeyStroke.getKeyStroke("ESCAPE");
+		actions.registerKeyboardAction(cancelConfirmation, escape, JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT);
+		promptScroll.registerKeyboardAction(cancelConfirmation, escape, JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT);
+		addStatus(actions, 0);
+		showStatus();
+		cancel.requestFocusInWindow();
 	}
 
 	public void showSuccess(JComponent message) {
@@ -140,6 +178,13 @@ public final class InstallerFormOverlay extends JPanel {
 		if (gap > 0) {
 			status.add(Box.createVerticalStrut(gap));
 		}
+	}
+
+	private void addErrorIcon() {
+		JLabel icon = new JLabel("!");
+		icon.setFont(icon.getFont().deriveFont(Font.BOLD, 30f));
+		InstallerTheme.setTextColor(icon, "Label", "Installer.error");
+		addStatus(icon, 6);
 	}
 
 	public static void showDetails(Component parent, String message, Throwable error) {
