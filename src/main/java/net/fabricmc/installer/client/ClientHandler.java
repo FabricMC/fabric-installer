@@ -31,6 +31,7 @@ import javax.swing.SwingUtilities;
 import net.fabricmc.installer.Handler;
 import net.fabricmc.installer.InstallerGui;
 import net.fabricmc.installer.LoaderVersion;
+import net.fabricmc.installer.launcher.LauncherType;
 import net.fabricmc.installer.launcher.MojangLauncherHelperWrapper;
 import net.fabricmc.installer.util.Localization;
 
@@ -68,10 +69,10 @@ public class ClientHandler extends Handler {
 			}
 
 			ProfileInstaller profileInstaller = new ProfileInstaller(mcPath);
-			ProfileInstaller.LauncherType launcherType = null;
+			LauncherType launcherType = null;
 
 			if (shouldCreateProfile) {
-				List<ProfileInstaller.LauncherType> types = profileInstaller.getInstalledLauncherTypes();
+				List<LauncherType> types = profileInstaller.getInstalledLauncherTypes();
 
 				if (types.isEmpty()) {
 					throw new SetupException("progress.exception.no.launcher.profile");
@@ -80,7 +81,7 @@ public class ClientHandler extends Handler {
 				if (types.size() == 1) {
 					launcherType = types.get(0);
 				} else {
-					FutureTask<ProfileInstaller.LauncherType> selection = new FutureTask<>(this::showLauncherTypeSelection);
+					FutureTask<LauncherType> selection = new FutureTask<>(this::showLauncherTypeSelection);
 					SwingUtilities.invokeLater(selection);
 					launcherType = selection.get();
 
@@ -99,7 +100,7 @@ public class ClientHandler extends Handler {
 				InstallerGui.instance.getIconImage(), loaderVersion.name, gameVersion, modsDirectory)));
 	}
 
-	private ProfileInstaller.LauncherType showLauncherTypeSelection() {
+	private LauncherType showLauncherTypeSelection() {
 		Object[] options = { Localization.BUNDLE.getString("prompt.launcher.type.xbox"), Localization.BUNDLE.getString("prompt.launcher.type.win32")};
 
 		int result = JOptionPane.showOptionDialog(InstallerGui.instance,
@@ -116,7 +117,7 @@ public class ClientHandler extends Handler {
 			return null;
 		}
 
-		return result == JOptionPane.YES_OPTION ? ProfileInstaller.LauncherType.MICROSOFT_STORE : ProfileInstaller.LauncherType.WIN32;
+		return result == JOptionPane.YES_OPTION ? LauncherType.MICROSOFT_STORE : LauncherType.WIN32;
 	}
 
 	private void showLauncherOpenMessage() {

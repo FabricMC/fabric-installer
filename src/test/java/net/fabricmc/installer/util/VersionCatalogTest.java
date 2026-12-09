@@ -16,15 +16,14 @@
 
 package net.fabricmc.installer.util;
 
+import static org.junit.Assert.assertEquals;
+
 import java.util.Arrays;
 
 import mjson.Json;
-import org.junit.Assert;
 import org.junit.Test;
 
 import net.fabricmc.installer.util.VersionCatalog.VersionList;
-
-import static org.junit.Assert.*;
 
 public class VersionCatalogTest {
 	@Test

@@ -42,6 +42,7 @@ import net.fabricmc.installer.server.ServerHandler;
 import net.fabricmc.installer.ui.InstallerSidebar;
 import net.fabricmc.installer.ui.InstallerTheme;
 import net.fabricmc.installer.ui.InstallerWindowChrome;
+import net.fabricmc.installer.ui.mods.ModsPanel;
 import net.fabricmc.installer.util.Localization;
 import net.fabricmc.installer.util.VersionCatalog;
 
@@ -56,7 +57,8 @@ public class InstallerGui extends JFrame {
 
 	public static InstallerGui instance;
 
-	private final List<Handler> handlers = Arrays.asList(new ClientHandler(), new ServerHandler());
+	private final ClientHandler clientHandler = new ClientHandler();
+	private final List<Handler> handlers = Arrays.asList(clientHandler, new ServerHandler());
 	private final InstallerWindowChrome chrome;
 
 	public InstallerGui() {
@@ -121,21 +123,30 @@ public class InstallerGui extends JFrame {
 
 		for (Handler handler : handlers) {
 			String tab = "tab." + handler.name().toLowerCase(Locale.ROOT);
-			JPanel page = new JPanel(new BorderLayout(0, 14));
-			page.setOpaque(false);
-			page.setBorder(BorderFactory.createEmptyBorder(24, 0, 24, 0));
-
-			JLabel heading = new JLabel(Localization.BUNDLE.getString(tab));
-			heading.setFont(heading.getFont().deriveFont(Font.BOLD, 24f));
-			heading.setBorder(BorderFactory.createEmptyBorder(0, PAGE_HORIZONTAL_INSET, 0, PAGE_HORIZONTAL_INSET));
-			page.add(heading, BorderLayout.NORTH);
-			page.add(handler.makePanel(this), BorderLayout.CENTER);
-			pages.add(page, tab);
+			pages.add(createPage(tab, handler.makePanel(this)), tab);
 			tabs.add(tab);
 		}
 
+		ModsPanel mods = new ModsPanel(clientHandler.installLocation::getText);
+		mods.setBorder(BorderFactory.createEmptyBorder(0, PAGE_HORIZONTAL_INSET, 0, PAGE_HORIZONTAL_INSET));
+		pages.add(createPage("tab.mods", mods), "tab.mods");
+		tabs.add("tab.mods");
+
 		InstallerSidebar sidebar = new InstallerSidebar(this, iconImage, tabs, tab -> layout.show(pages, tab), this::updateSize);
 		return new InstallerWindowChrome(this, sidebar, pages);
+	}
+
+	private static JPanel createPage(String tab, JPanel body) {
+		JPanel page = new JPanel(new BorderLayout(0, 14));
+		page.setOpaque(false);
+		page.setBorder(BorderFactory.createEmptyBorder(24, 0, 24, 0));
+
+		JLabel heading = new JLabel(Localization.BUNDLE.getString(tab));
+		heading.setFont(heading.getFont().deriveFont(Font.BOLD, 24f));
+		heading.setBorder(BorderFactory.createEmptyBorder(0, PAGE_HORIZONTAL_INSET, 0, PAGE_HORIZONTAL_INSET));
+		page.add(heading, BorderLayout.NORTH);
+		page.add(body, BorderLayout.CENTER);
+		return page;
 	}
 
 	private static void setTaskBarImage(Image image) {

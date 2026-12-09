@@ -32,6 +32,7 @@ import java.util.stream.Collectors;
 
 import mjson.Json;
 
+import net.fabricmc.installer.launcher.LauncherType;
 import net.fabricmc.installer.util.OperatingSystem;
 import net.fabricmc.installer.util.Reference;
 import net.fabricmc.installer.util.Utils;
@@ -148,16 +149,5 @@ public class ProfileInstaller {
 		}
 
 		return "TNT"; // Fallback to TNT icon if we cant load Fabric icon.
-	}
-
-	public enum LauncherType {
-		WIN32("launcher_profiles.json"),
-		MICROSOFT_STORE("launcher_profiles_microsoft_store.json");
-
-		public final String profileJsonName;
-
-		LauncherType(String profileJsonName) {
-			this.profileJsonName = profileJsonName;
-		}
 	}
 }
