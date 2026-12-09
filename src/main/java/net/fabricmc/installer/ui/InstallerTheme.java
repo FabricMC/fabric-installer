@@ -111,6 +111,7 @@ public final class InstallerTheme {
 				"defaultFont", new FontUIResource(Font.SANS_SERIF, Font.PLAIN, 13),
 				"textForeground", foreground,
 				"Panel.background", background,
+				"OptionPane.background", background,
 				"Label.foreground", foreground,
 				"TextArea.foreground", foreground,
 				"TextArea.background", field,

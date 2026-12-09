@@ -14,14 +14,14 @@
  * limitations under the License.
  */
 
-package net.fabricmc.installer.launcher;
+package net.fabricmc.installer.nativeplatform;
 
-public class MojangLauncherHelperWrapper {
-	public static boolean isMojangLauncherOpen() {
-		if (NativesHelper.loadSafelyIfCompatible()) {
-			return MojangLauncherHelper.isMojangLauncherOpen();
-		}
+public interface NativePlatform {
+	static NativePlatform get() {
+		return NativePlatformProvider.INSTANCE;
+	}
 
+	default boolean isMojangLauncherOpen() {
 		return false;
 	}
 }
