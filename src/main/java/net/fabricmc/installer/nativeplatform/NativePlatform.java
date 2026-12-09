@@ -24,4 +24,8 @@ public interface NativePlatform {
 	default boolean isMojangLauncherOpen() {
 		return false;
 	}
+
+	default boolean isSystemDark() {
+		return true;
+	}
 }

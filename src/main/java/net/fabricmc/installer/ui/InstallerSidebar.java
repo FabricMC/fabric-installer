@@ -16,30 +16,23 @@
 
 package net.fabricmc.installer.ui;
 
-import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Component;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Image;
 import java.awt.RenderingHints;
-import java.awt.geom.Path2D;
 import java.util.List;
 import java.util.function.Consumer;
 
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.Icon;
-import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
-import javax.swing.JToggleButton;
 import javax.swing.ListSelectionModel;
-import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
 import net.fabricmc.installer.util.Localization;
@@ -48,7 +41,7 @@ public final class InstallerSidebar extends JPanel {
 	private final List<String> tabs;
 	private final JList<String> navigation;
 
-	public InstallerSidebar(JFrame window, Image iconImage, List<String> tabs, Consumer<String> selectPage, Runnable updateSize) {
+	public InstallerSidebar(Image iconImage, List<String> tabs, Consumer<String> selectPage) {
 		super(new BorderLayout(0, 18));
 		this.tabs = tabs;
 		setBorder(BorderFactory.createEmptyBorder(20, 12, 16, 12));
@@ -73,25 +66,8 @@ public final class InstallerSidebar extends JPanel {
 			}
 		});
 		add(navigation, BorderLayout.CENTER);
-		updateSidebarColors();
-
-		JToggleButton darkMode = new JToggleButton(new ThemeIcon(false));
-		darkMode.setSelectedIcon(new ThemeIcon(true));
-		darkMode.setPreferredSize(new Dimension(30, 30));
-		darkMode.setSelected(InstallerTheme.isDark());
-		updateThemeButtonLabel(darkMode);
-		darkMode.addItemListener(event -> updateThemeButtonLabel(darkMode));
-		darkMode.addActionListener(event -> {
-			InstallerTheme.setDark(darkMode.isSelected());
-			SwingUtilities.updateComponentTreeUI(window);
-			updateSidebarColors();
-			updateSize.run();
-		});
-		JPanel footer = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
-		footer.setOpaque(false);
-		footer.add(darkMode);
-
-		add(footer, BorderLayout.SOUTH);
+		setBackground(UIManager.getColor("Installer.sidebar"));
+		navigation.setBackground(getBackground());
 	}
 
 	public void selectTab(String tab) {
@@ -104,17 +80,6 @@ public final class InstallerSidebar extends JPanel {
 		// Swing keeps the lead row for keyboard focus even after clearing the selection.
 		selection.setAnchorSelectionIndex(-1);
 		selection.setLeadSelectionIndex(-1);
-	}
-
-	private void updateSidebarColors() {
-		setBackground(UIManager.getColor("Installer.sidebar"));
-		navigation.setBackground(getBackground());
-	}
-
-	private static void updateThemeButtonLabel(JToggleButton button) {
-		String label = Localization.BUNDLE.getString(button.isSelected() ? "theme.light" : "theme.dark");
-		button.getAccessibleContext().setAccessibleName(label);
-		button.setToolTipText(label);
 	}
 
 	private static final class NavigationCell extends DefaultListCellRenderer {
@@ -141,53 +106,6 @@ public final class InstallerSidebar extends JPanel {
 			}
 
 			super.paintComponent(graphics);
-		}
-	}
-
-	private static final class ThemeIcon implements Icon {
-		private final boolean sun;
-
-		ThemeIcon(boolean sun) {
-			this.sun = sun;
-		}
-
-		@Override
-		public int getIconWidth() {
-			return 16;
-		}
-
-		@Override
-		public int getIconHeight() {
-			return 16;
-		}
-
-		@Override
-		public void paintIcon(Component component, Graphics drawing, int x, int y) {
-			Graphics2D graphics = (Graphics2D) drawing.create();
-			graphics.translate(x, y);
-			graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-			graphics.setColor(component.getForeground());
-
-			if (sun) {
-				graphics.setStroke(new BasicStroke(1.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-				graphics.drawOval(5, 5, 6, 6);
-
-				for (int ray = 0; ray < 8; ray++) {
-					graphics.drawLine(8, 1, 8, 3);
-					graphics.rotate(Math.PI / 4, 8, 8);
-				}
-			} else {
-				Path2D moon = new Path2D.Float();
-				moon.moveTo(8.5, 2);
-				moon.curveTo(5, 1.75, 2, 4.5, 2, 8);
-				moon.curveTo(2, 11.3, 4.7, 14, 8, 14);
-				moon.curveTo(11, 14, 13.5, 12, 14, 9.25);
-				moon.curveTo(9.5, 11.25, 5.4, 6.35, 8.5, 2);
-				moon.closePath();
-				graphics.fill(moon);
-			}
-
-			graphics.dispose();
 		}
 	}
 }

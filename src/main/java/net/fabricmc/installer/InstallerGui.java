@@ -74,8 +74,8 @@ public class InstallerGui extends JFrame {
 		instance = this;
 	}
 
-	public static void start() {
-		InstallerTheme.install();
+	public static void start(boolean dark) {
+		InstallerTheme.install(dark);
 		InstallerGui dialog = new InstallerGui();
 		dialog.pack();
 		dialog.updateSize();
@@ -124,7 +124,7 @@ public class InstallerGui extends JFrame {
 		pages.add(createPage(installTab, clientHandler.makePanel(this)), installTab);
 
 		List<String> tabs = Arrays.asList(installTab, "tab.mods", "tab.help");
-		InstallerSidebar sidebar = new InstallerSidebar(this, iconImage, tabs, tab -> layout.show(pages, tab), this::updateSize);
+		InstallerSidebar sidebar = new InstallerSidebar(iconImage, tabs, tab -> layout.show(pages, tab));
 		ModsPanel mods = new ModsPanel(clientHandler.installLocation::getText, () -> sidebar.selectTab(installTab));
 		mods.setBorder(BorderFactory.createEmptyBorder(0, PAGE_HORIZONTAL_INSET, 0, PAGE_HORIZONTAL_INSET));
 		pages.add(createPage("tab.mods", mods), "tab.mods");

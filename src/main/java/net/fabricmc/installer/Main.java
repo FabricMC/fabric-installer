@@ -21,6 +21,7 @@ import java.awt.GraphicsEnvironment;
 import javax.swing.SwingUtilities;
 
 import net.fabricmc.installer.cli.InstallerCli;
+import net.fabricmc.installer.nativeplatform.NativePlatform;
 import net.fabricmc.installer.util.ArgumentParser;
 import net.fabricmc.installer.util.FabricService;
 import net.fabricmc.installer.util.OperatingSystem;
@@ -39,11 +40,6 @@ public class Main {
 		ArgumentParser argumentParser = ArgumentParser.create(args);
 		String command = argumentParser.getCommand().orElse(null);
 
-		if (command == null && OperatingSystem.CURRENT == OperatingSystem.MACOS) {
-			// AWT reads the native appearance once, before the installer window opens.
-			System.getProperties().putIfAbsent("apple.awt.application.appearance", "NSAppearanceNameDarkAqua");
-		}
-
 		//Can be used if you wish to re-host or provide custom versions. Ensure you include the trailing /
 		String metaUrl = argumentParser.get("metaurl");
 		String mavenUrl = argumentParser.get("mavenurl");
@@ -57,6 +53,12 @@ public class Main {
 			return;
 		}
 
-		SwingUtilities.invokeLater(InstallerGui::start);
+		boolean dark = NativePlatform.get().isSystemDark();
+
+		if (OperatingSystem.CURRENT == OperatingSystem.MACOS) {
+			System.setProperty("apple.awt.application.appearance", dark ? "NSAppearanceNameDarkAqua" : "NSAppearanceNameAqua");
+		}
+
+		SwingUtilities.invokeLater(() -> InstallerGui.start(dark));
 	}
 }
