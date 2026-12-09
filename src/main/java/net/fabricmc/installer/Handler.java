@@ -69,8 +69,6 @@ public abstract class Handler implements InstallerProgress {
 	private InstallerFormOverlay operationPanel;
 	private VersionList gameVersions;
 
-	public abstract String name();
-
 	public abstract void install();
 
 	//this isnt great, but works

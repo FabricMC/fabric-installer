@@ -23,10 +23,8 @@ import java.awt.Font;
 import java.awt.Image;
 import java.awt.Toolkit;
 import java.lang.reflect.Method;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 
@@ -39,6 +37,7 @@ import javax.swing.WindowConstants;
 
 import net.fabricmc.installer.client.ClientHandler;
 import net.fabricmc.installer.server.ServerHandler;
+import net.fabricmc.installer.ui.HelpPanel;
 import net.fabricmc.installer.ui.InstallerSidebar;
 import net.fabricmc.installer.ui.InstallerTheme;
 import net.fabricmc.installer.ui.InstallerWindowChrome;
@@ -58,7 +57,8 @@ public class InstallerGui extends JFrame {
 	public static InstallerGui instance;
 
 	private final ClientHandler clientHandler = new ClientHandler();
-	private final List<Handler> handlers = Arrays.asList(clientHandler, new ServerHandler());
+	private final ServerHandler serverHandler = new ServerHandler();
+	private final List<Handler> handlers = Arrays.asList(clientHandler, serverHandler);
 	private final InstallerWindowChrome chrome;
 
 	public InstallerGui() {
@@ -119,20 +119,24 @@ public class InstallerGui extends JFrame {
 	private InstallerWindowChrome createContent(Image iconImage) {
 		CardLayout layout = new CardLayout();
 		JPanel pages = new JPanel(layout);
-		List<String> tabs = new ArrayList<>();
 
-		for (Handler handler : handlers) {
-			String tab = "tab." + handler.name().toLowerCase(Locale.ROOT);
-			pages.add(createPage(tab, handler.makePanel(this)), tab);
-			tabs.add(tab);
-		}
+		String installTab = "prompt.install";
+		pages.add(createPage(installTab, clientHandler.makePanel(this)), installTab);
 
-		ModsPanel mods = new ModsPanel(clientHandler.installLocation::getText);
+		List<String> tabs = Arrays.asList(installTab, "tab.mods", "tab.help");
+		InstallerSidebar sidebar = new InstallerSidebar(this, iconImage, tabs, tab -> layout.show(pages, tab), this::updateSize);
+		ModsPanel mods = new ModsPanel(clientHandler.installLocation::getText, () -> sidebar.selectTab(installTab));
 		mods.setBorder(BorderFactory.createEmptyBorder(0, PAGE_HORIZONTAL_INSET, 0, PAGE_HORIZONTAL_INSET));
 		pages.add(createPage("tab.mods", mods), "tab.mods");
-		tabs.add("tab.mods");
 
-		InstallerSidebar sidebar = new InstallerSidebar(this, iconImage, tabs, tab -> layout.show(pages, tab), this::updateSize);
+		HelpPanel help = new HelpPanel(() -> {
+			sidebar.clearSelection();
+			layout.show(pages, "tab.server.legacy");
+		});
+		help.setBorder(BorderFactory.createEmptyBorder(0, PAGE_HORIZONTAL_INSET, 0, PAGE_HORIZONTAL_INSET));
+		pages.add(createPage("tab.help", help), "tab.help");
+
+		pages.add(createPage("tab.server.legacy", serverHandler.makePanel(this)), "tab.server.legacy");
 		return new InstallerWindowChrome(this, sidebar, pages);
 	}
 

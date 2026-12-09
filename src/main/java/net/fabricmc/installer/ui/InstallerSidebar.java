@@ -33,7 +33,6 @@ import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.Icon;
-import javax.swing.ImageIcon;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JList;
@@ -46,36 +45,22 @@ import javax.swing.UIManager;
 import net.fabricmc.installer.util.Localization;
 
 public final class InstallerSidebar extends JPanel {
+	private final List<String> tabs;
+	private final JList<String> navigation;
+
 	public InstallerSidebar(JFrame window, Image iconImage, List<String> tabs, Consumer<String> selectPage, Runnable updateSize) {
 		super(new BorderLayout(0, 18));
+		this.tabs = tabs;
 		setBorder(BorderFactory.createEmptyBorder(20, 12, 16, 12));
 
-		ImageIcon logo = new ImageIcon(iconImage) {
-			@Override
-			public int getIconWidth() {
-				return 36;
-			}
-
-			@Override
-			public int getIconHeight() {
-				return 36;
-			}
-
-			@Override
-			public void paintIcon(Component component, Graphics graphics, int x, int y) {
-				Graphics2D drawing = (Graphics2D) graphics.create();
-				drawing.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-				drawing.drawImage(getImage(), x, y, getIconWidth(), getIconHeight(), component);
-				drawing.dispose();
-			}
-		};
+		Icon logo = new ScaledImageIcon(iconImage, 36);
 		JLabel brand = new JLabel("Fabric", logo, JLabel.LEADING);
 		brand.setFont(brand.getFont().deriveFont(Font.BOLD, 18f));
 		brand.setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 4));
 		add(brand, BorderLayout.NORTH);
 
 		String[] titles = tabs.stream().map(Localization.BUNDLE::getString).toArray(String[]::new);
-		JList<String> navigation = new JList<>(titles);
+		navigation = new JList<>(titles);
 		navigation.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 		navigation.setFixedCellHeight(38);
 		navigation.setCellRenderer(new NavigationCell());
@@ -84,11 +69,11 @@ public final class InstallerSidebar extends JPanel {
 			int selected = navigation.getSelectedIndex();
 
 			if (!event.getValueIsAdjusting() && selected >= 0) {
-				selectPage.accept(tabs.get(selected));
+				selectPage.accept(this.tabs.get(selected));
 			}
 		});
 		add(navigation, BorderLayout.CENTER);
-		updateSidebarColors(navigation);
+		updateSidebarColors();
 
 		JToggleButton darkMode = new JToggleButton(new ThemeIcon(false));
 		darkMode.setSelectedIcon(new ThemeIcon(true));
@@ -99,24 +84,29 @@ public final class InstallerSidebar extends JPanel {
 		darkMode.addActionListener(event -> {
 			InstallerTheme.setDark(darkMode.isSelected());
 			SwingUtilities.updateComponentTreeUI(window);
-			updateSidebarColors(navigation);
+			updateSidebarColors();
 			updateSize.run();
 		});
 		JPanel footer = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
 		footer.setOpaque(false);
 		footer.add(darkMode);
 
-		String version = InstallerSidebar.class.getPackage().getImplementationVersion();
-		JLabel versionLabel = new JLabel(version != null ? version : Localization.BUNDLE.getString("installer.version.development"));
-		versionLabel.setFont(versionLabel.getFont().deriveFont(11f));
-		versionLabel.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 0));
-		InstallerTheme.setTextColor(versionLabel, "Label", "Installer.secondaryText");
-		footer.add(versionLabel);
-
 		add(footer, BorderLayout.SOUTH);
 	}
 
-	private void updateSidebarColors(JList<String> navigation) {
+	public void selectTab(String tab) {
+		navigation.setSelectedIndex(tabs.indexOf(tab));
+	}
+
+	public void clearSelection() {
+		ListSelectionModel selection = navigation.getSelectionModel();
+		selection.clearSelection();
+		// Swing keeps the lead row for keyboard focus even after clearing the selection.
+		selection.setAnchorSelectionIndex(-1);
+		selection.setLeadSelectionIndex(-1);
+	}
+
+	private void updateSidebarColors() {
 		setBackground(UIManager.getColor("Installer.sidebar"));
 		navigation.setBackground(getBackground());
 	}

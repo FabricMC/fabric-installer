@@ -152,16 +152,20 @@ public final class InstallerFormOverlay extends JPanel {
 	}
 
 	public void showSuccess(JComponent message) {
+		showMessage(message, Localization.BUNDLE.getString("progress.done"), this::showForm);
+	}
+
+	public void showMessage(JComponent message, String buttonLabel, Runnable action) {
 		status.removeAll();
 
 		addStatus(message, 14);
 
-		JButton done = new JButton(Localization.BUNDLE.getString("progress.done"));
-		InstallerTheme.primaryButton(done);
-		done.addActionListener(event -> showForm());
-		addStatus(done, 0);
+		JButton button = new JButton(buttonLabel);
+		InstallerTheme.primaryButton(button);
+		button.addActionListener(event -> action.run());
+		addStatus(button, 0);
 		showStatus();
-		done.requestFocusInWindow();
+		button.requestFocusInWindow();
 	}
 
 	private void showStatus() {

@@ -39,11 +39,6 @@ public class ClientHandler extends Handler {
 	private JCheckBox createProfile;
 
 	@Override
-	public String name() {
-		return "Client";
-	}
-
-	@Override
 	public void install() {
 		if (MojangLauncherHelperWrapper.isMojangLauncherOpen()) {
 			showLauncherOpenMessage();

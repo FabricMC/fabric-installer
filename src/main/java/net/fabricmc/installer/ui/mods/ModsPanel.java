@@ -19,6 +19,7 @@ package net.fabricmc.installer.ui.mods;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Desktop;
+import java.awt.Font;
 import java.awt.event.HierarchyEvent;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -53,14 +54,16 @@ public final class ModsPanel extends JPanel {
 	private final ModList modList = new ModList(this::openDirectory, this::addFiles, this::removeFile);
 	private final InstallerFormOverlay overlay;
 	private final Supplier<String> launcherDirectory;
+	private final Runnable openInstaller;
 	private boolean editingMods;
 	private boolean refreshProfilesAfterEdit;
 	private SwingWorker<List<Profile>, Void> profileLoader;
 	private SwingWorker<List<ModFile>, Void> modLoader;
 
-	public ModsPanel(Supplier<String> launcherDirectory) {
+	public ModsPanel(Supplier<String> launcherDirectory, Runnable openInstaller) {
 		super(new BorderLayout());
 		this.launcherDirectory = launcherDirectory;
+		this.openInstaller = openInstaller;
 		DefaultListCellRenderer profileRenderer = new DefaultListCellRenderer() {
 			@Override
 			public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean selected, boolean focused) {
@@ -110,6 +113,7 @@ public final class ModsPanel extends JPanel {
 
 		SwingWorker<List<Profile>, Void> previous = profileLoader;
 		String directory = launcherDirectory.get();
+		overlay.showForm();
 		cancelModLoad();
 		instances.setEnabled(false);
 		modList.setActionsEnabled(false);
@@ -171,6 +175,16 @@ public final class ModsPanel extends JPanel {
 		instances.setModel(model);
 		instances.setEnabled(model.getSize() > 0);
 		showInstance();
+
+		if (profiles.isEmpty()) {
+			JLabel heading = new JLabel(Localization.BUNDLE.getString("mods.profiles.empty"), JLabel.CENTER);
+			heading.setFont(heading.getFont().deriveFont(Font.BOLD, 17f));
+			JPanel message = new JPanel(new BorderLayout(0, 6));
+			message.setOpaque(false);
+			message.add(heading, BorderLayout.NORTH);
+			message.add(new JLabel(Localization.BUNDLE.getString("mods.profiles.empty.hint"), JLabel.CENTER), BorderLayout.CENTER);
+			overlay.showMessage(message, Localization.BUNDLE.getString("mods.profiles.install"), openInstaller);
+		}
 	}
 
 	private void showInstance() {

@@ -16,32 +16,19 @@
 
 package net.fabricmc.installer.server;
 
-import java.awt.Cursor;
-import java.awt.Desktop;
 import java.awt.GridBagConstraints;
-import java.io.IOException;
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.text.MessageFormat;
 
-import javax.swing.JButton;
 import javax.swing.JPanel;
 
 import net.fabricmc.installer.Handler;
 import net.fabricmc.installer.InstallerGui;
 import net.fabricmc.installer.LoaderVersion;
-import net.fabricmc.installer.ui.InstallerTheme;
 import net.fabricmc.installer.util.Localization;
-import net.fabricmc.installer.util.Reference;
 
 public class ServerHandler extends Handler {
-	@Override
-	public String name() {
-		return "Server";
-	}
-
 	@Override
 	public void install() {
 		String gameVersion = (String) gameVersionComboBox.getSelectedItem();
@@ -58,26 +45,6 @@ public class ServerHandler extends Handler {
 			ServerInstaller.install(directory, loaderVersion, gameVersion, Localization.localizeProgress(this));
 			return this;
 		}, ServerPostInstallDialog::show);
-	}
-
-	@Override
-	public void setupPane1(JPanel pane, GridBagConstraints c, InstallerGui installerGui) {
-		if (!Desktop.isDesktopSupported() || !Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
-			return;
-		}
-
-		JButton link = new JButton(Localization.BUNDLE.getString("prompt.server.launcher"));
-		InstallerTheme.linkButton(link);
-		link.setCursor(new Cursor(Cursor.HAND_CURSOR));
-		link.addActionListener(event -> {
-			try {
-				Desktop.getDesktop().browse(new URI(Reference.SERVER_LAUNCHER_URL));
-			} catch (IOException | URISyntaxException ex) {
-				showSetupError("prompt.error.link", ex);
-			}
-		});
-
-		addRow(pane, c, null, link);
 	}
 
 	@Override
