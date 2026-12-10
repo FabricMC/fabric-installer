@@ -53,7 +53,8 @@ public final class HelpPanel extends JPanel {
 		legacy.addActionListener(event -> openLegacyInstaller.run());
 
 		String version = HelpPanel.class.getPackage().getImplementationVersion();
-		JLabel versionLabel = new JLabel(version != null ? version : "Dev build");
+		String installerVersion = version != null ? version : "Dev build";
+		JLabel versionLabel = new JLabel(installerVersion + " · Java " + System.getProperty("java.version"));
 		versionLabel.setFont(versionLabel.getFont().deriveFont(11f));
 		InstallerTheme.setTextColor(versionLabel, "Label", "Installer.secondaryText");
 

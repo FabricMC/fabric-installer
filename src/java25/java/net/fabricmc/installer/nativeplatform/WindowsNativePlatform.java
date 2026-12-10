@@ -32,17 +32,50 @@ import java.nio.charset.StandardCharsets;
 
 final class WindowsNativePlatform implements NativePlatform {
 	private static final String LAUNCHER_MUTEX_NAME = "MojangLauncher";
+	private static final String PERSONALIZE_KEY = "Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize";
+	private static final String APPS_USE_LIGHT_THEME = "AppsUseLightTheme";
+
+	private static final MemorySegment HKEY_CURRENT_USER = MemorySegment.ofAddress(0x80000001);
+	private static final int RRF_RT_REG_DWORD = 0x00000010;
+	private static final int ERROR_SUCCESS = 0;
+	private static final int DARK_APP_THEME = 0;
 
 	private static final int SYNCHRONIZE = 0x00100000;
 	private static final int ERROR_ACCESS_DENIED = 5;
 	private static final String LAST_ERROR = "GetLastError";
 	private static final StructLayout CALL_STATE = Linker.Option.captureStateLayout();
 	private static final VarHandle CAPTURED_LAST_ERROR = CALL_STATE.varHandle(MemoryLayout.PathElement.groupElement(LAST_ERROR));
+	private static final Linker LINKER = Linker.nativeLinker();
 	private static final SymbolLookup KERNEL32 = SymbolLookup.libraryLookup("kernel32", Arena.global());
-	private static final MethodHandle OPEN_MUTEX = Linker.nativeLinker().downcallHandle(KERNEL32.findOrThrow("OpenMutexW"),
+	private static final SymbolLookup ADVAPI32 = SymbolLookup.libraryLookup("advapi32", Arena.global());
+	private static final MethodHandle OPEN_MUTEX = LINKER.downcallHandle(KERNEL32.findOrThrow("OpenMutexW"),
 			FunctionDescriptor.of(ADDRESS, JAVA_INT, JAVA_INT, ADDRESS), Linker.Option.captureCallState(LAST_ERROR));
-	private static final MethodHandle CLOSE_HANDLE = Linker.nativeLinker().downcallHandle(KERNEL32.findOrThrow("CloseHandle"),
+	private static final MethodHandle CLOSE_HANDLE = LINKER.downcallHandle(KERNEL32.findOrThrow("CloseHandle"),
 			FunctionDescriptor.of(JAVA_INT, ADDRESS));
+	private static final MethodHandle REG_GET_VALUE = LINKER.downcallHandle(ADVAPI32.findOrThrow("RegGetValueW"),
+			FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS, ADDRESS, JAVA_INT, ADDRESS, ADDRESS, ADDRESS));
+
+	@Override
+	public boolean isSystemDark() {
+		try (Arena arena = Arena.ofConfined()) {
+			MemorySegment key = arena.allocateFrom(PERSONALIZE_KEY, StandardCharsets.UTF_16LE);
+			MemorySegment name = arena.allocateFrom(APPS_USE_LIGHT_THEME, StandardCharsets.UTF_16LE);
+			MemorySegment value = arena.allocate(JAVA_INT);
+			MemorySegment size = arena.allocateFrom(JAVA_INT, (int) JAVA_INT.byteSize());
+			int status = (int) REG_GET_VALUE.invokeExact(HKEY_CURRENT_USER, key, name, RRF_RT_REG_DWORD,
+					MemorySegment.NULL, value, size);
+
+			if (status == ERROR_SUCCESS) {
+				return value.get(JAVA_INT, 0) == DARK_APP_THEME;
+			}
+		} catch (Throwable failure) {
+			if (failure instanceof Error error && !(error instanceof LinkageError)) {
+				throw error;
+			}
+		}
+
+		return NativePlatform.super.isSystemDark();
+	}
 
 	@Override
 	public boolean isMojangLauncherOpen() {

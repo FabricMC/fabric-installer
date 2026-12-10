@@ -26,6 +26,6 @@ public interface NativePlatform {
 	}
 
 	default boolean isSystemDark() {
-		return true;
+		return false;
 	}
 }
