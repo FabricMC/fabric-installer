@@ -14,14 +14,27 @@
  * limitations under the License.
  */
 
-package net.fabricmc.installer.launcher;
+package net.fabricmc.installer.nativeplatform;
 
-public class MojangLauncherHelperWrapper {
-	public static boolean isMojangLauncherOpen() {
-		if (NativesHelper.loadSafelyIfCompatible()) {
-			return MojangLauncherHelper.isMojangLauncherOpen();
+import net.fabricmc.installer.util.OperatingSystem;
+
+final class NativePlatformProvider {
+	private static final NativePlatform FALLBACK = new NativePlatform() {
+	};
+	static final NativePlatform INSTANCE = create();
+
+	private NativePlatformProvider() {
+	}
+
+	private static NativePlatform create() {
+		try {
+			return switch (OperatingSystem.CURRENT) {
+			case WINDOWS -> new WindowsNativePlatform();
+			case MACOS -> new MacOSNativePlatform();
+			default -> FALLBACK;
+			};
+		} catch (LinkageError | RuntimeException exception) {
+			return FALLBACK;
 		}
-
-		return false;
 	}
 }

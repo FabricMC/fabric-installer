@@ -32,7 +32,7 @@ import net.fabricmc.installer.Handler;
 import net.fabricmc.installer.InstallerGui;
 import net.fabricmc.installer.LoaderVersion;
 import net.fabricmc.installer.launcher.LauncherType;
-import net.fabricmc.installer.launcher.MojangLauncherHelperWrapper;
+import net.fabricmc.installer.nativeplatform.NativePlatform;
 import net.fabricmc.installer.util.Localization;
 
 public class ClientHandler extends Handler {
@@ -40,7 +40,7 @@ public class ClientHandler extends Handler {
 
 	@Override
 	public void install() {
-		if (MojangLauncherHelperWrapper.isMojangLauncherOpen()) {
+		if (NativePlatform.get().isMojangLauncherOpen()) {
 			showLauncherOpenMessage();
 			return;
 		}

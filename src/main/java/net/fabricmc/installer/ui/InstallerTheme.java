@@ -28,7 +28,6 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.Locale;
 import java.util.Properties;
-import java.util.prefs.Preferences;
 
 import javax.swing.AbstractButton;
 import javax.swing.ButtonModel;
@@ -48,12 +47,9 @@ import javax.swing.plaf.InsetsUIResource;
 import javax.swing.plaf.nimbus.NimbusLookAndFeel;
 import javax.swing.text.DefaultEditorKit;
 
-import net.fabricmc.installer.InstallerGui;
 import net.fabricmc.installer.util.OperatingSystem;
 
 public final class InstallerTheme {
-	private static final String DARK_MODE = "darkMode";
-	private static final Preferences PREFERENCES = Preferences.userNodeForPackage(InstallerGui.class);
 	private static final String OVERRIDES = "Nimbus.Overrides";
 	private static final String PRIMARY = "Installer.primaryButton";
 	private static final String BORDERLESS = "Installer.borderlessButton";
@@ -62,20 +58,7 @@ public final class InstallerTheme {
 	private InstallerTheme() {
 	}
 
-	public static void install() {
-		install(isDark());
-	}
-
-	static boolean isDark() {
-		return PREFERENCES.getBoolean(DARK_MODE, false);
-	}
-
-	static void setDark(boolean dark) {
-		install(dark);
-		PREFERENCES.putBoolean(DARK_MODE, dark);
-	}
-
-	private static void install(boolean dark) {
+	public static void install(boolean dark) {
 		Properties palette = new Properties();
 		String resource = dark ? "theme/dark.properties" : "theme/light.properties";
 
@@ -111,6 +94,7 @@ public final class InstallerTheme {
 				"defaultFont", new FontUIResource(Font.SANS_SERIF, Font.PLAIN, 13),
 				"textForeground", foreground,
 				"Panel.background", background,
+				"OptionPane.background", background,
 				"Label.foreground", foreground,
 				"TextArea.foreground", foreground,
 				"TextArea.background", field,

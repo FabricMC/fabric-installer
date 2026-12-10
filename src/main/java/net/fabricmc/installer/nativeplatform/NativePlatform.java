@@ -14,8 +14,18 @@
  * limitations under the License.
  */
 
-package net.fabricmc.installer.launcher;
+package net.fabricmc.installer.nativeplatform;
 
-public class MojangLauncherHelper {
-	public static native boolean isMojangLauncherOpen();
+public interface NativePlatform {
+	static NativePlatform get() {
+		return NativePlatformProvider.INSTANCE;
+	}
+
+	default boolean isMojangLauncherOpen() {
+		return false;
+	}
+
+	default boolean isSystemDark() {
+		return false;
+	}
 }
