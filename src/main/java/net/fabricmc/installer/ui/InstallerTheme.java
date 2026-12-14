@@ -94,6 +94,15 @@ public final class InstallerTheme {
 				"defaultFont", new FontUIResource(Font.SANS_SERIF, Font.PLAIN, 13),
 				"textForeground", foreground,
 				"Panel.background", background,
+				"FileChooser.background", background,
+				"FileChooser[Enabled].backgroundPainter", EMPTY_PAINTER,
+				"TableHeader.background", uiColor("Installer.button"),
+				"TableHeader.foreground", foreground,
+				"Table.background", field,
+				"Table.foreground", foreground,
+				"Table.alternateRowColor", field,
+				"Table[Enabled+Selected].textBackground", selection,
+				"Table[Enabled+Selected].textForeground", selectedText,
 				"OptionPane.background", background,
 				"Label.foreground", foreground,
 				"TextArea.foreground", foreground,
@@ -122,6 +131,12 @@ public final class InstallerTheme {
 				"Separator[Enabled].backgroundPainter", (Painter<JComponent>) InstallerTheme::paintSeparator
 		});
 
+		replacePainters(defaults, "TableHeader:\"TableHeader.renderer\"[", "backgroundPainter", (graphics, component, width, height) -> {
+			graphics.setColor(color("Installer.button"));
+			graphics.fillRect(0, 0, width, height);
+			graphics.setColor(color("Installer.border"));
+			graphics.drawLine(width - 1, 0, width - 1, height);
+		});
 		replacePainters(defaults, "Button[", "backgroundPainter", InstallerTheme::paintButton);
 		replacePainters(defaults, "ToggleButton[", "backgroundPainter", InstallerTheme::paintButton);
 		replacePainters(defaults, "TextField[", "backgroundPainter", InstallerTheme::paintField);
