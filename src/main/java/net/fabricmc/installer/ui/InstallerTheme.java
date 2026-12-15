@@ -72,6 +72,7 @@ public final class InstallerTheme {
 		}
 
 		UIDefaults defaults = UIManager.getLookAndFeelDefaults();
+		defaults.putIfAbsent(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 		palette.forEach((key, value) -> defaults.put(key, Color.decode((String) value)));
 
 		Color foreground = uiColor("Installer.foreground");
@@ -91,7 +92,7 @@ public final class InstallerTheme {
 		defaults.put("nimbusSelectionBackground", selection);
 		defaults.put("nimbusSelectedText", selectedText);
 		defaults.putDefaults(new Object[]{
-				"defaultFont", new FontUIResource(Font.SANS_SERIF, Font.PLAIN, 13),
+				"defaultFont", new FontUIResource(Font.SANS_SERIF, Font.PLAIN, 15),
 				"textForeground", foreground,
 				"Panel.background", background,
 				"FileChooser.background", background,

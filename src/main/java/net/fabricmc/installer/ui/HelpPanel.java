@@ -55,7 +55,7 @@ public final class HelpPanel extends JPanel {
 		String version = HelpPanel.class.getPackage().getImplementationVersion();
 		String installerVersion = version != null ? version : "Dev build";
 		JLabel versionLabel = new JLabel(installerVersion + " · Java " + System.getProperty("java.version"));
-		versionLabel.setFont(versionLabel.getFont().deriveFont(11f));
+		versionLabel.setFont(versionLabel.getFont().deriveFont(13f));
 		InstallerTheme.setTextColor(versionLabel, "Label", "Installer.secondaryText");
 
 		JPanel footer = new JPanel(new BorderLayout());

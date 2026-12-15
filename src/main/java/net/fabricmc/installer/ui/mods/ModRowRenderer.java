@@ -60,7 +60,7 @@ final class ModRowRenderer extends JPanel implements ListCellRenderer<ModFile> {
 		name.setFont(name.getFont().deriveFont(Font.BOLD));
 		name.setAlignmentX(Component.LEFT_ALIGNMENT);
 		subtitle.putClientProperty("html.disable", true);
-		subtitle.setFont(subtitle.getFont().deriveFont(11f));
+		subtitle.setFont(subtitle.getFont().deriveFont(13f));
 		subtitle.setAlignmentX(Component.LEFT_ALIGNMENT);
 		text.add(Box.createVerticalGlue());
 		text.add(name);
