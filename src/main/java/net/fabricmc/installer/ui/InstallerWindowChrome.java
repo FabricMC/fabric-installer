@@ -134,7 +134,8 @@ public final class InstallerWindowChrome extends JPanel {
 		}
 
 		drawing.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-		Shape outline = smoothCorners ? roundedOutline() : new Rectangle(0, 0, getWidth(), getHeight());
+		PixelGrid grid = new PixelGrid(drawing);
+		Shape outline = grid.roundedRect(0, 0, getWidth(), getHeight(), smoothCorners ? CORNER_DIAMETER : 0);
 		int sidebarWidth = sidebar.getWidth();
 
 		Shape clip = drawing.getClip();
@@ -324,11 +325,14 @@ public final class InstallerWindowChrome extends JPanel {
 			drawing.translate(x, y);
 			drawing.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 			drawing.setColor(component.getForeground());
-			drawing.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 
 			if (this == MINIMIZE) {
-				drawing.drawLine(2, 6, 10, 6);
+				PixelGrid grid = new PixelGrid(drawing);
+				double thickness = grid.thickness(1.5);
+				double top = grid.y(6 - thickness / 2);
+				drawing.fill(new RoundRectangle2D.Double(grid.x(1), top, grid.x(11) - grid.x(1), thickness, thickness, thickness));
 			} else {
+				drawing.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 				drawing.drawLine(3, 3, 9, 9);
 				drawing.drawLine(9, 3, 3, 9);
 			}

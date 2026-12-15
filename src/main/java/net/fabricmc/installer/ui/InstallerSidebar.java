@@ -101,7 +101,7 @@ public final class InstallerSidebar extends JPanel {
 				Graphics2D drawing = (Graphics2D) graphics.create();
 				drawing.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 				drawing.setColor(getBackground());
-				drawing.fillRoundRect(0, 2, getWidth(), getHeight() - 4, 10, 10);
+				drawing.fill(new PixelGrid(drawing).roundedRect(0, 2, getWidth(), getHeight() - 2, 10));
 				drawing.dispose();
 			}
 

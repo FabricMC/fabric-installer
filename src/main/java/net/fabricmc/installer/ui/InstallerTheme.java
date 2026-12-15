@@ -22,6 +22,7 @@ import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.geom.Path2D;
+import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
 import java.io.IOException;
 import java.io.InputStream;
@@ -136,7 +137,9 @@ public final class InstallerTheme {
 			graphics.setColor(color("Installer.button"));
 			graphics.fillRect(0, 0, width, height);
 			graphics.setColor(color("Installer.border"));
-			graphics.drawLine(width - 1, 0, width - 1, height);
+			PixelGrid grid = new PixelGrid(graphics);
+			double thickness = grid.thickness(1);
+			graphics.fill(new Rectangle2D.Double(grid.x(width) - thickness, grid.y(0), thickness, grid.y(height) - grid.y(0)));
 		});
 		replacePainters(defaults, "Button[", "backgroundPainter", InstallerTheme::paintButton);
 		replacePainters(defaults, "ToggleButton[", "backgroundPainter", InstallerTheme::paintButton);
@@ -171,7 +174,7 @@ public final class InstallerTheme {
 			drawing.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 			drawing.setColor(color);
 			int diameter = Math.min(width, height) - 4;
-			drawing.fillRoundRect(2, 2, width - 4, height - 4, diameter, diameter);
+			drawing.fill(new PixelGrid(drawing).roundedRect(2, 2, width - 2, height - 2, diameter));
 			drawing.dispose();
 		};
 	}
@@ -244,15 +247,25 @@ public final class InstallerTheme {
 
 	private static void paintSurface(Graphics2D graphics, int width, int height, Color fill, Color outline, int arc) {
 		graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-		RoundRectangle2D shape = new RoundRectangle2D.Float(0.5f, 0.5f, width - 1f, height - 1f, arc, arc);
-
-		if (fill != null) {
-			graphics.setColor(fill);
-			graphics.fill(shape);
-		}
+		PixelGrid grid = new PixelGrid(graphics);
+		double thickness = grid.thickness(1);
+		RoundRectangle2D outer = grid.roundedRect(0, 0, width, height, arc);
+		double innerArc = Math.max(0, arc - 2 * thickness);
+		RoundRectangle2D inner = new RoundRectangle2D.Double(outer.getX() + thickness, outer.getY() + thickness,
+				outer.getWidth() - 2 * thickness, outer.getHeight() - 2 * thickness, innerArc, innerArc);
 
 		graphics.setColor(outline);
-		graphics.draw(shape);
+
+		if (fill == null) {
+			Path2D ring = new Path2D.Double(Path2D.WIND_EVEN_ODD);
+			ring.append(outer, false);
+			ring.append(inner, false);
+			graphics.fill(ring);
+		} else {
+			graphics.fill(outer);
+			graphics.setColor(fill);
+			graphics.fill(inner);
+		}
 	}
 
 	private static void paintButton(Graphics2D graphics, JComponent component, int width, int height) {
@@ -309,6 +322,7 @@ public final class InstallerTheme {
 		paintSurface(drawing, 14, 14, color("Installer.field"), outline, 4);
 
 		if (model.isSelected()) {
+			drawing.setColor(outline);
 			drawing.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 			Path2D check = new Path2D.Float();
 			check.moveTo(3.5, 7);
@@ -322,6 +336,9 @@ public final class InstallerTheme {
 
 	private static void paintSeparator(Graphics2D graphics, JComponent component, int width, int height) {
 		graphics.setColor(color("Installer.border"));
-		graphics.fillRect(0, height / 2, width, 1);
+		PixelGrid grid = new PixelGrid(graphics);
+		double thickness = grid.thickness(1);
+		double top = grid.y((height - thickness) / 2);
+		graphics.fill(new Rectangle2D.Double(grid.x(0), top, grid.x(width) - grid.x(0), thickness));
 	}
 }
