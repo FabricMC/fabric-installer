@@ -16,9 +16,16 @@
 
 package net.fabricmc.installer.nativeplatform;
 
+import java.io.File;
+import java.util.function.Supplier;
+
 public interface NativePlatform {
 	static NativePlatform get() {
 		return NativePlatformProvider.INSTANCE;
+	}
+
+	default File chooseDirectory(String windowTitle, String title, File initialDirectory, Supplier<File> fallback) {
+		return fallback.get();
 	}
 
 	default boolean isMojangLauncherOpen() {

@@ -19,6 +19,7 @@ package net.fabricmc.installer.nativeplatform;
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 
+import java.io.File;
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.Linker;
@@ -29,6 +30,7 @@ import java.lang.foreign.SymbolLookup;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.VarHandle;
 import java.nio.charset.StandardCharsets;
+import java.util.function.Supplier;
 
 final class WindowsNativePlatform implements NativePlatform {
 	private static final String LAUNCHER_MUTEX_NAME = "MojangLauncher";
@@ -59,6 +61,25 @@ final class WindowsNativePlatform implements NativePlatform {
 			FunctionDescriptor.of(JAVA_INT, ADDRESS));
 	private static final MethodHandle REG_GET_VALUE = LINKER.downcallHandle(ADVAPI32.findOrThrow("RegGetValueW"),
 			FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS, ADDRESS, JAVA_INT, ADDRESS, ADDRESS, ADDRESS));
+
+	@Override
+	public File chooseDirectory(String windowTitle, String title, File initialDirectory, Supplier<File> fallback) {
+		try (Arena arena = Arena.ofConfined()) {
+			MemorySegment window = findWindow(arena, windowTitle);
+
+			if (!window.equals(MemorySegment.NULL)) {
+				return WindowsFolderPicker.show(arena, window, title, initialDirectory);
+			}
+		} catch (Throwable failure) {
+			if (failure instanceof Error error && !(error instanceof LinkageError)) {
+				throw error;
+			}
+
+			failure.printStackTrace();
+		}
+
+		return fallback.get();
+	}
 
 	@Override
 	public boolean isSystemDark() {

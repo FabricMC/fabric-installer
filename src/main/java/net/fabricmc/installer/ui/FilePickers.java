@@ -24,6 +24,7 @@ import java.util.Locale;
 
 import javax.swing.JFileChooser;
 
+import net.fabricmc.installer.nativeplatform.NativePlatform;
 import net.fabricmc.installer.util.Localization;
 import net.fabricmc.installer.util.OperatingSystem;
 
@@ -40,7 +41,11 @@ public final class FilePickers {
 			return showFileDialog(owner, title, initialDirectory, true, null);
 		}
 
-		// AWT exposes directory selection only on macOS.
+		return NativePlatform.get().chooseDirectory(owner.getTitle(), title, existingDirectory(initialDirectory),
+				() -> chooseSwingDirectory(owner, title, initialDirectory));
+	}
+
+	private static File chooseSwingDirectory(Frame owner, String title, File initialDirectory) {
 		JFileChooser chooser = new JFileChooser(initialDirectory);
 		chooser.setDialogTitle(title);
 		chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
@@ -58,6 +63,16 @@ public final class FilePickers {
 				false, true, (directory, name) -> name.endsWith(".jar"));
 	}
 
+	private static File existingDirectory(File initialDirectory) {
+		File directory = initialDirectory.getAbsoluteFile();
+
+		while (directory != null && !directory.isDirectory()) {
+			directory = directory.getParentFile();
+		}
+
+		return directory;
+	}
+
 	private static File showFileDialog(Frame owner, String title, File initialDirectory, boolean directories, FilenameFilter filter) {
 		File[] selection = showFileDialog(owner, title, initialDirectory, directories, false, filter);
 		return selection.length == 0 ? null : selection[0];
@@ -65,11 +80,7 @@ public final class FilePickers {
 
 	private static File[] showFileDialog(Frame owner, String title, File initialDirectory, boolean directories, boolean multiple, FilenameFilter filter) {
 		FileDialog dialog = new FileDialog(owner, title, FileDialog.LOAD);
-		File directory = initialDirectory.getAbsoluteFile();
-
-		while (directory != null && !directory.isDirectory()) {
-			directory = directory.getParentFile();
-		}
+		File directory = existingDirectory(initialDirectory);
 
 		if (directory != null) {
 			dialog.setDirectory(directory.getPath());
