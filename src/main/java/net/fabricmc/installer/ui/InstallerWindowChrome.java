@@ -16,10 +16,8 @@
 
 package net.fabricmc.installer.ui;
 
-import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
@@ -30,7 +28,6 @@ import java.awt.GraphicsDevice;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
-import java.awt.Shape;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.awt.event.MouseEvent;
@@ -44,35 +41,39 @@ import javax.swing.JFrame;
 import javax.swing.JLayeredPane;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
 import javax.swing.event.MouseInputAdapter;
 
+import net.fabricmc.installer.nativeplatform.NativePlatform;
 import net.fabricmc.installer.util.Localization;
 import net.fabricmc.installer.util.OperatingSystem;
 
 public final class InstallerWindowChrome extends JPanel {
+	static final boolean NATIVE_TITLE_BAR = OperatingSystem.CURRENT == OperatingSystem.MACOS
+			&& Integer.getInteger("java.specification.version", 0) >= 17;
 	private static final int RESIZE_MARGIN = 5;
 	private static final int CONTROL_INSET = 13;
 	private static final int DRAG_HEIGHT = 56;
 	private static final int CORNER_DIAMETER = 20;
 
 	private final JFrame window;
-	private final JPanel sidebar;
-	private boolean smoothCorners;
 
 	public InstallerWindowChrome(JFrame window, JPanel sidebar, JPanel pages) {
 		super(new BorderLayout());
 		this.window = window;
-		this.sidebar = sidebar;
-		setOpaque(false);
-		sidebar.setOpaque(false);
-		pages.setOpaque(false);
 
 		JPanel content = new JPanel(new BorderLayout());
-		content.setOpaque(false);
 		content.add(sidebar, BorderLayout.WEST);
 		content.add(pages, BorderLayout.CENTER);
 
+		if (NATIVE_TITLE_BAR) {
+			window.getRootPane().putClientProperty("apple.awt.fullWindowContent", true);
+			window.getRootPane().putClientProperty("apple.awt.transparentTitleBar", true);
+			window.getRootPane().putClientProperty("apple.awt.windowTitleVisible", false);
+			add(content, BorderLayout.CENTER);
+			return;
+		}
+
+		window.setUndecorated(true);
 		JPanel controls = new JPanel(new FlowLayout(FlowLayout.TRAILING, 3, 0));
 		controls.setOpaque(false);
 		controls.add(windowButton(WindowIcon.MINIMIZE, "window.minimize",
@@ -87,8 +88,7 @@ public final class InstallerWindowChrome extends JPanel {
 			@Override
 			public boolean contains(int x, int y) {
 				return window.isResizable() && super.contains(x, y)
-						&& (resizeDirection(x, getWidth()) != 0 || resizeDirection(y, getHeight()) != 0)
-						&& (!smoothCorners || roundedOutline().contains(x, y));
+						&& (resizeDirection(x, getWidth()) != 0 || resizeDirection(y, getHeight()) != 0);
 			}
 		};
 
@@ -121,71 +121,27 @@ public final class InstallerWindowChrome extends JPanel {
 		}
 	}
 
-	@Override
-	protected void paintComponent(Graphics graphics) {
-		super.paintComponent(graphics);
-		Graphics2D drawing = (Graphics2D) graphics.create();
-
-		if (smoothCorners) {
-			// Clear the underlying Swing surface before blending the outline into it.
-			drawing.setComposite(AlphaComposite.Clear);
-			drawing.fillRect(0, 0, getWidth(), getHeight());
-			drawing.setComposite(AlphaComposite.SrcOver);
-		}
-
-		drawing.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-		PixelGrid grid = new PixelGrid(drawing);
-		Shape outline = grid.roundedRect(0, 0, getWidth(), getHeight(), smoothCorners ? CORNER_DIAMETER : 0);
-		int sidebarWidth = sidebar.getWidth();
-
-		Shape clip = drawing.getClip();
-		drawing.clipRect(0, 0, sidebarWidth, getHeight());
-		drawing.setColor(sidebar.getBackground());
-		drawing.fill(outline);
-		drawing.setClip(clip);
-		drawing.clipRect(sidebarWidth, 0, getWidth() - sidebarWidth, getHeight());
-		drawing.setColor(getBackground());
-		drawing.fill(outline);
-		drawing.dispose();
-	}
-
-	private RoundRectangle2D roundedOutline() {
-		return new RoundRectangle2D.Float(0, 0, window.getWidth(), window.getHeight(), CORNER_DIAMETER, CORNER_DIAMETER);
-	}
-
 	public void enableRoundedCorners() {
-		updateCornerMode();
-		window.addComponentListener(new ComponentAdapter() {
-			@Override
-			public void componentResized(ComponentEvent event) {
-				if (!smoothCorners) {
-					updateWindowShape();
-				}
-			}
-		});
-		window.addPropertyChangeListener("graphicsConfiguration", event -> SwingUtilities.invokeLater(this::updateCornerMode));
-	}
-
-	private void updateCornerMode() {
-		GraphicsDevice device = window.getGraphicsConfiguration().getDevice();
-		boolean translucent = OperatingSystem.CURRENT != OperatingSystem.MACOS
-				&& device.isWindowTranslucencySupported(GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSLUCENT);
-
-		if (smoothCorners != translucent) {
-			smoothCorners = translucent;
-			window.setBackground(translucent ? new Color(0, 0, 0, 0) : UIManager.getColor("Panel.background"));
-			setOpaque(false);
-			repaint();
+		// A custom window shape prevents Windows from rounding the corners itself.
+		if (NATIVE_TITLE_BAR || NativePlatform.get().requestRoundedCorners(window.getTitle())) {
+			return;
 		}
 
 		updateWindowShape();
+		window.addComponentListener(new ComponentAdapter() {
+			@Override
+			public void componentResized(ComponentEvent event) {
+				updateWindowShape();
+			}
+		});
+		window.addPropertyChangeListener("graphicsConfiguration", event -> SwingUtilities.invokeLater(this::updateWindowShape));
 	}
 
 	private void updateWindowShape() {
 		GraphicsDevice device = window.getGraphicsConfiguration().getDevice();
 
-		if (!smoothCorners && device.isWindowTranslucencySupported(GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSPARENT)) {
-			window.setShape(roundedOutline());
+		if (device.isWindowTranslucencySupported(GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSPARENT)) {
+			window.setShape(new RoundRectangle2D.Float(0, 0, window.getWidth(), window.getHeight(), CORNER_DIAMETER, CORNER_DIAMETER));
 		} else if (window.getShape() != null) {
 			window.setShape(null);
 		}

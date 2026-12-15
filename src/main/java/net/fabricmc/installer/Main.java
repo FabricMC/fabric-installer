@@ -24,6 +24,7 @@ import net.fabricmc.installer.cli.InstallerCli;
 import net.fabricmc.installer.nativeplatform.NativePlatform;
 import net.fabricmc.installer.util.ArgumentParser;
 import net.fabricmc.installer.util.FabricService;
+import net.fabricmc.installer.util.Localization;
 import net.fabricmc.installer.util.OperatingSystem;
 
 public class Main {
@@ -56,6 +57,7 @@ public class Main {
 		boolean dark = NativePlatform.get().isSystemDark();
 
 		if (OperatingSystem.CURRENT == OperatingSystem.MACOS) {
+			System.setProperty("apple.awt.application.name", Localization.BUNDLE.getString("installer.title"));
 			System.setProperty("apple.awt.application.appearance", dark ? "NSAppearanceNameDarkAqua" : "NSAppearanceNameAqua");
 		}
 

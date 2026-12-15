@@ -62,7 +62,6 @@ public class InstallerGui extends JFrame {
 	private final InstallerWindowChrome chrome;
 
 	public InstallerGui() {
-		setUndecorated(true);
 		setTitle(Localization.BUNDLE.getString("installer.title"));
 		setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
 		Image iconImage = Toolkit.getDefaultToolkit().getImage(ClassLoader.getSystemClassLoader().getResource("icon.png"));

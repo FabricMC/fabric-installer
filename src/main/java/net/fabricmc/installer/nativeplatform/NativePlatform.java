@@ -28,4 +28,8 @@ public interface NativePlatform {
 	default boolean isSystemDark() {
 		return false;
 	}
+
+	default boolean requestRoundedCorners(String windowTitle) {
+		return false;
+	}
 }

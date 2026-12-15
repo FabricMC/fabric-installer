@@ -44,7 +44,8 @@ public final class InstallerSidebar extends JPanel {
 	public InstallerSidebar(Image iconImage, List<String> tabs, Consumer<String> selectPage) {
 		super(new BorderLayout(0, 18));
 		this.tabs = tabs;
-		setBorder(BorderFactory.createEmptyBorder(20, 12, 16, 12));
+		int topInset = InstallerWindowChrome.NATIVE_TITLE_BAR ? 36 : 20;
+		setBorder(BorderFactory.createEmptyBorder(topInset, 12, 16, 12));
 
 		Icon logo = new ScaledImageIcon(iconImage, 36);
 		JLabel brand = new JLabel("Fabric", logo, JLabel.LEADING);

@@ -40,6 +40,11 @@ final class WindowsNativePlatform implements NativePlatform {
 	private static final int ERROR_SUCCESS = 0;
 	private static final int DARK_APP_THEME = 0;
 
+	private static final int TRUE = 1;
+	private static final int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+	private static final int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+	private static final int DWMWCP_ROUND = 2;
+
 	private static final int SYNCHRONIZE = 0x00100000;
 	private static final int ERROR_ACCESS_DENIED = 5;
 	private static final String LAST_ERROR = "GetLastError";
@@ -93,6 +98,62 @@ final class WindowsNativePlatform implements NativePlatform {
 			}
 
 			return false;
+		}
+	}
+
+	@Override
+	public boolean requestRoundedCorners(String windowTitle) {
+		try (Arena arena = Arena.ofConfined()) {
+			MemorySegment window = findWindow(arena, windowTitle);
+
+			if (window.equals(MemorySegment.NULL)) {
+				return false;
+			}
+
+			SymbolLookup dwm = SymbolLookup.libraryLookup("dwmapi", arena);
+			MethodHandle setAttribute = LINKER.downcallHandle(dwm.findOrThrow("DwmSetWindowAttribute"),
+					FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT, ADDRESS, JAVA_INT));
+			setWindowAttribute(arena, setAttribute, window, DWMWA_USE_IMMERSIVE_DARK_MODE, TRUE);
+			return setWindowAttribute(arena, setAttribute, window, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND);
+		} catch (Throwable failure) {
+			if (failure instanceof Error error && !(error instanceof LinkageError)) {
+				throw error;
+			}
+		}
+
+		return false;
+	}
+
+	private static boolean setWindowAttribute(Arena arena, MethodHandle setAttribute, MemorySegment window, int attribute, int value) throws Throwable {
+		MemorySegment data = arena.allocateFrom(JAVA_INT, value);
+		int result = (int) setAttribute.invokeExact(window, attribute, data, (int) data.byteSize());
+		return result == 0;
+	}
+
+	private static MemorySegment findWindow(Arena arena, String windowTitle) throws Throwable {
+		SymbolLookup user32 = SymbolLookup.libraryLookup("user32", arena);
+		MethodHandle findWindow = LINKER.downcallHandle(user32.findOrThrow("FindWindowExW"),
+				FunctionDescriptor.of(ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS));
+		MethodHandle getProcessId = LINKER.downcallHandle(user32.findOrThrow("GetWindowThreadProcessId"),
+				FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS));
+		MemorySegment title = arena.allocateFrom(windowTitle, StandardCharsets.UTF_16LE);
+		MemorySegment processId = arena.allocate(JAVA_INT);
+		long currentProcess = ProcessHandle.current().pid();
+		MemorySegment window = MemorySegment.NULL;
+
+		// Another installer may be open with the same localized title, check the pid.
+		while (true) {
+			window = (MemorySegment) findWindow.invokeExact(MemorySegment.NULL, window, MemorySegment.NULL, title);
+
+			if (window.equals(MemorySegment.NULL)) {
+				return MemorySegment.NULL;
+			}
+
+			int threadId = (int) getProcessId.invokeExact(window, processId);
+
+			if (threadId != 0 && Integer.toUnsignedLong(processId.get(JAVA_INT, 0)) == currentProcess) {
+				return window;
+			}
 		}
 	}
 
