@@ -6,13 +6,13 @@ on:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    container:
-      image: eclipse-temurin:25-jdk
-      options: --user root
     steps:
+      - uses: actions/setup-java@v5
+        with:
+          distribution: 'microsoft'
+          java-version: '25'
       - uses: actions/checkout@v4
       - uses: gradle/actions/wrapper-validation@v3
-      - run: chmod +x ./gradlew
       - name: Install Maven SFTP host key
         env:
           MAVEN_SFTP_HOST_KEY: ${{ secrets.MAVEN_SFTP_HOST_KEY }}
