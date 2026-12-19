@@ -29,6 +29,8 @@ import net.fabricmc.installer.util.OperatingSystem;
 
 public class Main {
 	public static void main(String[] args) {
+		System.getProperties().putIfAbsent("java.net.preferIPv6Addresses", "system");
+
 		if (OperatingSystem.CURRENT == OperatingSystem.WINDOWS) {
 			// Use the operating system cert store
 			System.setProperty("javax.net.ssl.trustStoreType", "WINDOWS-ROOT");
