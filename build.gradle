@@ -7,7 +7,7 @@ plugins {
 	id "me.modmuss50.remotesign" version "0.4.0"
 }
 
-version = '2.0.0'
+version = '2.0.1'
 
 def ENV = System.getenv()
 version = version + (ENV.GITHUB_ACTIONS ? "" : "+local")
@@ -112,7 +112,7 @@ tasks.register('serverJar', Jar) {
 }
 assemble.dependsOn serverJar
 
-def bootstrapVersion = "2.0.1"
+def bootstrapVersion = "2.0.2"
 def bootstrapArch = "x64"
 
 tasks.register('downloadBootstrap', Download) {
