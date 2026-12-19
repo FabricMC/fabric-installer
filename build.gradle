@@ -47,6 +47,14 @@ base {
 
 java {
 	sourceCompatibility = JavaVersion.VERSION_1_8
+	withSourcesJar()
+}
+
+sourcesJar {
+	from sourceSets.serverLauncher.allSource
+	into('META-INF/versions/25') {
+		from sourceSets.java25.allSource
+	}
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -158,6 +166,8 @@ publishing {
 			groupId project.group
 			artifactId base.archivesName.get()
 			version project.version
+
+			artifact sourcesJar
 
 			artifact (signJar.output) {
 				classifier null
