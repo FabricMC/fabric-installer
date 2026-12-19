@@ -48,6 +48,8 @@ public final class ServerLauncher {
 	private static final Path DATA_DIR = Paths.get(".fabric", "server");
 
 	public static void main(String[] args) throws Throwable {
+		System.getProperties().putIfAbsent("java.net.preferIPv6Addresses", "system");
+
 		LaunchData launchData;
 
 		try {
