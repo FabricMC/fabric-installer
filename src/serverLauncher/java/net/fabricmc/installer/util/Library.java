@@ -34,7 +34,8 @@ public class Library {
 
 	public Library(Json json) {
 		name = json.at("name").asString();
-		url = json.at("url").asString();
+		String repository = json.has("url") ? json.at("url").asString() : "https://libraries.minecraft.net/";
+		url = repository.replaceFirst("^http://", "https://");
 		inputPath = null;
 	}
 
