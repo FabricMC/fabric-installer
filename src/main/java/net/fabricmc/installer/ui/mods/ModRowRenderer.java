@@ -48,7 +48,6 @@ final class ModRowRenderer extends JPanel implements ListCellRenderer<ModFile> {
 	ModRowRenderer() {
 		super(new BorderLayout(10, 0));
 		icon.setPreferredSize(new Dimension(ModScanner.ICON_SIZE, ModScanner.ICON_SIZE));
-		icon.setOpaque(true);
 		icon.setForeground(Color.WHITE);
 		icon.setFont(icon.getFont().deriveFont(Font.BOLD, 16f));
 		add(icon, BorderLayout.WEST);
@@ -85,6 +84,7 @@ final class ModRowRenderer extends JPanel implements ListCellRenderer<ModFile> {
 		setBackground(background);
 		setBorder(BorderFactory.createCompoundBorder(focused ? UIManager.getBorder("List.focusCellHighlightBorder") : null,
 				BorderFactory.createEmptyBorder(7, 10, 7, 10)));
+		icon.setOpaque(file.icon == null);
 		icon.setBackground(file.fabric ? UIManager.getColor("Installer.primary") : UNKNOWN_ICON);
 		icon.setIcon(file.icon == null ? null : new ImageIcon(file.icon));
 		icon.setText(file.icon == null ? fallbackIconText(file) : "");

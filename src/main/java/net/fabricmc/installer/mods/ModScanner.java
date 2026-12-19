@@ -194,7 +194,9 @@ public final class ModScanner {
 		Graphics2D graphics = scaled.createGraphics();
 
 		try {
-			graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+			graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, scale > 1
+					? RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR
+					: RenderingHints.VALUE_INTERPOLATION_BILINEAR);
 			graphics.drawImage(image, 0, 0, width, height, null);
 		} finally {
 			graphics.dispose();
